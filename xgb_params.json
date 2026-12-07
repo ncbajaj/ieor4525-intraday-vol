@@ -1,0 +1,93 @@
+{
+  "params": {
+    "pooled": {
+      "max_depth": 6,
+      "learning_rate": 0.05,
+      "min_child_weight": 500,
+      "subsample": 1.0,
+      "colsample_bytree": 1.0,
+      "reg_alpha": 0.0,
+      "reg_lambda": 1.0
+    },
+    "pooled+id": {
+      "max_depth": 6,
+      "learning_rate": 0.05,
+      "min_child_weight": 500,
+      "subsample": 1.0,
+      "colsample_bytree": 1.0,
+      "reg_alpha": 0.0,
+      "reg_lambda": 1.0
+    },
+    "per_asset": {
+      "max_depth": 6,
+      "learning_rate": 0.05,
+      "min_child_weight": 500,
+      "subsample": 1.0,
+      "colsample_bytree": 1.0,
+      "reg_alpha": 0.0,
+      "reg_lambda": 1.0
+    },
+    "pooled+id+norm": {
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "min_child_weight": 1,
+      "subsample": 1.0,
+      "colsample_bytree": 0.5,
+      "reg_alpha": 0.0,
+      "reg_lambda": 1.0
+    }
+  },
+  "fixed": {
+    "objective": "reg:squarederror",
+    "tree_method": "hist",
+    "eval_metric": "rmse",
+    "max_bin": 256,
+    "seed": 0,
+    "verbosity": 0
+  },
+  "max_rounds": 5000,
+  "early_stopping_rounds": 100,
+  "seed_sd": {
+    "pooled": 0.003006,
+    "pooled+id+norm": 0.000875
+  },
+  "tolerance": {
+    "pooled": 0.006011,
+    "pooled+id+norm": 0.00175
+  },
+  "seed_sd_note": "sd of inner-val R2 vs baseline across seeds at the stage-1 point (H=15, fold1 inner split); used as the noise floor",
+  "tuned_on": {
+    "H": 15,
+    "fold": "fold1",
+    "split": "inner (last 20% of training days = inner-val)",
+    "pipelines": [
+      "pooled",
+      "pooled+id+norm"
+    ],
+    "rule": "stage 1 single-seed coordinate search; stage 2 three seeds per candidate, ties within 2 x seed sd go to the XGBoost default"
+  },
+  "stage1_params": {
+    "pooled": {
+      "max_depth": 4,
+      "learning_rate": 0.05,
+      "min_child_weight": 1,
+      "subsample": 0.7,
+      "colsample_bytree": 0.3,
+      "reg_alpha": 0.1,
+      "reg_lambda": 1.0
+    },
+    "pooled+id+norm": {
+      "max_depth": 3,
+      "learning_rate": 0.05,
+      "min_child_weight": 500,
+      "subsample": 0.7,
+      "colsample_bytree": 0.3,
+      "reg_alpha": 0.0,
+      "reg_lambda": 1.0
+    }
+  },
+  "per_asset_note": "per_asset uses the pooled settings with no separate tuning; trees chosen per asset by early stopping on that asset's inner split",
+  "n_trees_rule": "n_refit = round(trees_inner x n_train / n_inner_train); trees_inner from early stopping on the fold's inner-val; validation month never used",
+  "eps": 0.0001,
+  "xgboost_version": "3.2.0"
+}

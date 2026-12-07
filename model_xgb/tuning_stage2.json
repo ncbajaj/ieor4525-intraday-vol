@@ -1,0 +1,36 @@
+{
+ "final": {
+  "pooled": {
+   "max_depth": 6,
+   "learning_rate": 0.05,
+   "min_child_weight": 500,
+   "subsample": 1.0,
+   "colsample_bytree": 1.0,
+   "reg_alpha": 0.0,
+   "reg_lambda": 1.0
+  },
+  "pooled+id+norm": {
+   "max_depth": 4,
+   "learning_rate": 0.05,
+   "min_child_weight": 1,
+   "subsample": 1.0,
+   "colsample_bytree": 0.5,
+   "reg_alpha": 0.0,
+   "reg_lambda": 1.0
+  }
+ },
+ "seed": {
+  "pooled": {
+   "seed_sd": 0.003005667942219018,
+   "tolerance": 0.006011335884438036,
+   "within_candidate_sd": 0.0019205766479695222,
+   "seconds": 2229.2355210781097
+  },
+  "pooled+id+norm": {
+   "seed_sd": 0.0008748808464103965,
+   "tolerance": 0.001749761692820793,
+   "within_candidate_sd": 0.002103363415151095,
+   "seconds": 614.2780158519745
+  }
+ }
+}

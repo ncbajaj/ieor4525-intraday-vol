@@ -1,0 +1,286 @@
+﻿feature,block,description,family,window,nan_pct,normalized
+ret_1,price,1 分钟 log return（不含隔夜跳空）,ret,1.0,0.0,True
+ret_5,price,过去 5 分钟累计 log return,ret,5.0,0.0,True
+ret_15,price,过去 15 分钟累计 log return,ret,15.0,0.0,True
+ret_30,price,过去 30 分钟累计 log return,ret,30.0,0.0,True
+ret_60,price,过去 60 分钟累计 log return,ret,60.0,0.0,True
+ret_120,price,过去 120 分钟累计 log return,ret,120.0,0.0,True
+rv_5,price,过去 5 分钟 realized vol（可跨天，不含隔夜）,rv,5.0,0.0,True
+logrv_5,price,log(rv_5 + eps),logrv,5.0,0.0,True
+absret_mean_5,price,过去 5 分钟 |r| 的均值,absret_mean,5.0,0.0,True
+rv_15,price,过去 15 分钟 realized vol（可跨天，不含隔夜）,rv,15.0,0.0,True
+logrv_15,price,log(rv_15 + eps),logrv,15.0,0.0,True
+absret_mean_15,price,过去 15 分钟 |r| 的均值,absret_mean,15.0,0.0,True
+rv_30,price,过去 30 分钟 realized vol（可跨天，不含隔夜）,rv,30.0,0.0,True
+logrv_30,price,log(rv_30 + eps),logrv,30.0,0.0,True
+absret_mean_30,price,过去 30 分钟 |r| 的均值,absret_mean,30.0,0.0,True
+rv_60,price,过去 60 分钟 realized vol（可跨天，不含隔夜）,rv,60.0,0.0,True
+logrv_60,price,log(rv_60 + eps),logrv,60.0,0.0,True
+absret_mean_60,price,过去 60 分钟 |r| 的均值,absret_mean,60.0,0.0,True
+rv_120,price,过去 120 分钟 realized vol（可跨天，不含隔夜）,rv,120.0,0.0,True
+logrv_120,price,log(rv_120 + eps),logrv,120.0,0.0,True
+absret_mean_120,price,过去 120 分钟 |r| 的均值,absret_mean,120.0,0.0,True
+rv_sess_5,price,只用当天数据的 5 分钟 realized vol（开盘时窗口被截短）,rv_sess,5.0,0.0,True
+logrv_sess_5,price,log(rv_sess_5 + eps),logrv_sess,5.0,0.0,True
+rv_sess_15,price,只用当天数据的 15 分钟 realized vol（开盘时窗口被截短）,rv_sess,15.0,0.0,True
+logrv_sess_15,price,log(rv_sess_15 + eps),logrv_sess,15.0,0.0,True
+rv_sess_30,price,只用当天数据的 30 分钟 realized vol（开盘时窗口被截短）,rv_sess,30.0,0.0,True
+logrv_sess_30,price,log(rv_sess_30 + eps),logrv_sess,30.0,0.0,True
+rv_sess_60,price,只用当天数据的 60 分钟 realized vol（开盘时窗口被截短）,rv_sess,60.0,0.0,True
+logrv_sess_60,price,log(rv_sess_60 + eps),logrv_sess,60.0,0.0,True
+hl_1,price,当前 bar 的 log(high/low),hl_mean,1.0,0.0,True
+hl_mean_5,price,过去 5 分钟 bar 内 high-low range 的均值,hl_mean,5.0,0.0,True
+hl_mean_15,price,过去 15 分钟 bar 内 high-low range 的均值,hl_mean,15.0,0.0,True
+hl_mean_30,price,过去 30 分钟 bar 内 high-low range 的均值,hl_mean,30.0,0.0,True
+hl_mean_60,price,过去 60 分钟 bar 内 high-low range 的均值,hl_mean,60.0,0.0,True
+hl_mean_120,price,过去 120 分钟 bar 内 high-low range 的均值,hl_mean,120.0,0.0,True
+parkinson_5,price,5 分钟 Parkinson 波动率,parkinson,5.0,0.0,True
+parkinson_15,price,15 分钟 Parkinson 波动率,parkinson,15.0,0.0,True
+parkinson_30,price,30 分钟 Parkinson 波动率,parkinson,30.0,0.0,True
+parkinson_60,price,60 分钟 Parkinson 波动率,parkinson,60.0,0.0,True
+parkinson_120,price,120 分钟 Parkinson 波动率,parkinson,120.0,0.0,True
+dist_high_5,price,log(close / 过去 5 分钟最高价),dist_high,5.0,0.0,True
+dist_low_5,price,log(close / 过去 5 分钟最低价),dist_low,5.0,0.0,True
+range_pos_5,price,close 在过去 5 分钟高低区间里的位置 (0~1),range_pos,5.0,0.0,True
+dist_high_15,price,log(close / 过去 15 分钟最高价),dist_high,15.0,0.0,True
+dist_low_15,price,log(close / 过去 15 分钟最低价),dist_low,15.0,0.0,True
+range_pos_15,price,close 在过去 15 分钟高低区间里的位置 (0~1),range_pos,15.0,0.0,True
+dist_high_30,price,log(close / 过去 30 分钟最高价),dist_high,30.0,0.0,True
+dist_low_30,price,log(close / 过去 30 分钟最低价),dist_low,30.0,0.0,True
+range_pos_30,price,close 在过去 30 分钟高低区间里的位置 (0~1),range_pos,30.0,0.0,True
+dist_high_60,price,log(close / 过去 60 分钟最高价),dist_high,60.0,0.0,True
+dist_low_60,price,log(close / 过去 60 分钟最低价),dist_low,60.0,0.0,True
+range_pos_60,price,close 在过去 60 分钟高低区间里的位置 (0~1),range_pos,60.0,0.0,True
+dist_high_120,price,log(close / 过去 120 分钟最高价),dist_high,120.0,0.0,True
+dist_low_120,price,log(close / 过去 120 分钟最低价),dist_low,120.0,0.0,True
+range_pos_120,price,close 在过去 120 分钟高低区间里的位置 (0~1),range_pos,120.0,0.0,True
+volratio_5_30,price,短/长窗口波动率比 logrv_5 - logrv_30,volratio_5_30,,0.0,True
+volratio_15_60,price,短/长窗口波动率比 logrv_15 - logrv_60,volratio_15_60,,0.0,True
+volratio_5_60,price,短/长窗口波动率比 logrv_5 - logrv_60,volratio_5_60,,0.0,True
+volratio_30_120,price,短/长窗口波动率比 logrv_30 - logrv_120,volratio_30_120,,0.0,True
+downside_5,price,过去 5 分钟方差中来自负收益的占比,downside,5.0,0.0,True
+downside_15,price,过去 15 分钟方差中来自负收益的占比,downside,15.0,0.0,True
+downside_30,price,过去 30 分钟方差中来自负收益的占比,downside,30.0,0.0,True
+downside_60,price,过去 60 分钟方差中来自负收益的占比,downside,60.0,0.0,True
+downside_120,price,过去 120 分钟方差中来自负收益的占比,downside,120.0,0.0,True
+rv_since_open,price,今天开盘以来的 realized vol,rv_since_open,,0.0,True
+ret_since_open,price,log(close / 今天开盘价),ret_since_open,,0.0,True
+absret_tod,price,同一分钟在之前交易日的 |r| 均值（日内波动 profile，不含当天）,absret_tod,,3.808,True
+rv_1,price,1 分钟 realized vol = |ret_1|（项目 PDF 要求的 1 分钟窗口）,rv,1.0,0.0,True
+logrv_1,price,log(rv_1 + eps),logrv,1.0,0.0,True
+jump_5,price,"过去 5 分钟方差中的跳跃占比 max(RV - bipower, 0) / RV",jump,5.0,0.0,True
+jump_15,price,"过去 15 分钟方差中的跳跃占比 max(RV - bipower, 0) / RV",jump,15.0,0.0,True
+jump_30,price,"过去 30 分钟方差中的跳跃占比 max(RV - bipower, 0) / RV",jump,30.0,0.0,True
+jump_60,price,"过去 60 分钟方差中的跳跃占比 max(RV - bipower, 0) / RV",jump,60.0,0.0,True
+jump_120,price,"过去 120 分钟方差中的跳跃占比 max(RV - bipower, 0) / RV",jump,120.0,0.0,True
+logrsv_neg_5,price,过去 5 分钟负收益半方差的平方根 (log),logrsv_neg,5.0,0.0,True
+logrsv_pos_5,price,过去 5 分钟正收益半方差的平方根 (log),logrsv_pos,5.0,0.0,True
+signed_jump_5,price,过去 5 分钟 (正半方差 - 负半方差) / RV,signed_jump,5.0,0.0,True
+rq_ratio_5,price,过去 5 分钟 sqrt(realized quarticity) / RV（RV 的测量误差大小）,rq_ratio,5.0,0.0,True
+gk_5,price,5 分钟 Garman-Klass 波动率,gk,5.0,0.0,True
+logrsv_neg_15,price,过去 15 分钟负收益半方差的平方根 (log),logrsv_neg,15.0,0.0,True
+logrsv_pos_15,price,过去 15 分钟正收益半方差的平方根 (log),logrsv_pos,15.0,0.0,True
+signed_jump_15,price,过去 15 分钟 (正半方差 - 负半方差) / RV,signed_jump,15.0,0.0,True
+rq_ratio_15,price,过去 15 分钟 sqrt(realized quarticity) / RV（RV 的测量误差大小）,rq_ratio,15.0,0.0,True
+gk_15,price,15 分钟 Garman-Klass 波动率,gk,15.0,0.0,True
+logrsv_neg_30,price,过去 30 分钟负收益半方差的平方根 (log),logrsv_neg,30.0,0.0,True
+logrsv_pos_30,price,过去 30 分钟正收益半方差的平方根 (log),logrsv_pos,30.0,0.0,True
+signed_jump_30,price,过去 30 分钟 (正半方差 - 负半方差) / RV,signed_jump,30.0,0.0,True
+rq_ratio_30,price,过去 30 分钟 sqrt(realized quarticity) / RV（RV 的测量误差大小）,rq_ratio,30.0,0.0,True
+gk_30,price,30 分钟 Garman-Klass 波动率,gk,30.0,0.0,True
+logrsv_neg_60,price,过去 60 分钟负收益半方差的平方根 (log),logrsv_neg,60.0,0.0,True
+logrsv_pos_60,price,过去 60 分钟正收益半方差的平方根 (log),logrsv_pos,60.0,0.0,True
+signed_jump_60,price,过去 60 分钟 (正半方差 - 负半方差) / RV,signed_jump,60.0,0.0,True
+rq_ratio_60,price,过去 60 分钟 sqrt(realized quarticity) / RV（RV 的测量误差大小）,rq_ratio,60.0,0.0,True
+gk_60,price,60 分钟 Garman-Klass 波动率,gk,60.0,0.0,True
+logrsv_neg_120,price,过去 120 分钟负收益半方差的平方根 (log),logrsv_neg,120.0,0.0,True
+logrsv_pos_120,price,过去 120 分钟正收益半方差的平方根 (log),logrsv_pos,120.0,0.0,True
+signed_jump_120,price,过去 120 分钟 (正半方差 - 负半方差) / RV,signed_jump,120.0,0.0,True
+rq_ratio_120,price,过去 120 分钟 sqrt(realized quarticity) / RV（RV 的测量误差大小）,rq_ratio,120.0,0.0,True
+gk_120,price,120 分钟 Garman-Klass 波动率,gk,120.0,0.0,True
+absret_rel_tod_5,price,去掉日内季节性的波动：log(absret_mean_5) - log(同一分钟的历史均值),absret_rel_tod,5.0,3.808,True
+absret_rel_tod_15,price,去掉日内季节性的波动：log(absret_mean_15) - log(同一分钟的历史均值),absret_rel_tod,15.0,3.808,True
+absret_rel_tod_30,price,去掉日内季节性的波动：log(absret_mean_30) - log(同一分钟的历史均值),absret_rel_tod,30.0,3.808,True
+absret_rel_tod_60,price,去掉日内季节性的波动：log(absret_mean_60) - log(同一分钟的历史均值),absret_rel_tod,60.0,3.808,True
+absret_rel_tod_120,price,去掉日内季节性的波动：log(absret_mean_120) - log(同一分钟的历史均值),absret_rel_tod,120.0,3.808,True
+log_volume,activity,log(1 + 成交量),log_volume,,0.0,True
+log_value,activity,log(1 + 成交额),log_value,,0.0,True
+log_ticks,activity,log(1 + 成交笔数),log_ticks,,0.0,True
+logvol_mean_5,activity,过去 5 分钟 log 成交量均值,logvol_mean,5.0,0.0,True
+logticks_mean_5,activity,过去 5 分钟 log 成交笔数均值,logticks_mean,5.0,0.0,True
+logvalue_mean_5,activity,过去 5 分钟 log 成交额均值,logvalue_mean,5.0,0.0,True
+logvol_mean_15,activity,过去 15 分钟 log 成交量均值,logvol_mean,15.0,0.0,True
+logticks_mean_15,activity,过去 15 分钟 log 成交笔数均值,logticks_mean,15.0,0.0,True
+logvalue_mean_15,activity,过去 15 分钟 log 成交额均值,logvalue_mean,15.0,0.0,True
+logvol_mean_30,activity,过去 30 分钟 log 成交量均值,logvol_mean,30.0,0.0,True
+logticks_mean_30,activity,过去 30 分钟 log 成交笔数均值,logticks_mean,30.0,0.0,True
+logvalue_mean_30,activity,过去 30 分钟 log 成交额均值,logvalue_mean,30.0,0.0,True
+logvol_mean_60,activity,过去 60 分钟 log 成交量均值,logvol_mean,60.0,0.0,True
+logticks_mean_60,activity,过去 60 分钟 log 成交笔数均值,logticks_mean,60.0,0.0,True
+logvalue_mean_60,activity,过去 60 分钟 log 成交额均值,logvalue_mean,60.0,0.0,True
+logvol_mean_120,activity,过去 120 分钟 log 成交量均值,logvol_mean,120.0,0.0,True
+logticks_mean_120,activity,过去 120 分钟 log 成交笔数均值,logticks_mean,120.0,0.0,True
+logvalue_mean_120,activity,过去 120 分钟 log 成交额均值,logvalue_mean,120.0,0.0,True
+logvol_std_5,activity,过去 5 分钟 log 成交量标准差,logvol_std,5.0,0.002,True
+logticks_std_5,activity,过去 5 分钟 log 成交笔数标准差,logticks_std,5.0,0.002,True
+logvol_std_15,activity,过去 15 分钟 log 成交量标准差,logvol_std,15.0,0.002,True
+logticks_std_15,activity,过去 15 分钟 log 成交笔数标准差,logticks_std,15.0,0.002,True
+logvol_std_30,activity,过去 30 分钟 log 成交量标准差,logvol_std,30.0,0.002,True
+logticks_std_30,activity,过去 30 分钟 log 成交笔数标准差,logticks_std,30.0,0.002,True
+logvol_std_60,activity,过去 60 分钟 log 成交量标准差,logvol_std,60.0,0.002,True
+logticks_std_60,activity,过去 60 分钟 log 成交笔数标准差,logticks_std,60.0,0.002,True
+logvol_std_120,activity,过去 120 分钟 log 成交量标准差,logvol_std,120.0,0.002,True
+logticks_std_120,activity,过去 120 分钟 log 成交笔数标准差,logticks_std,120.0,0.002,True
+vol_accel,activity,成交量加速：5 分钟均值 - 30 分钟均值,vol_accel,,0.0,True
+ticks_accel,activity,成交笔数加速：5 分钟均值 - 30 分钟均值,ticks_accel,,0.0,True
+trade_size,activity,log(1 + 平均每笔成交量),trade_size,,0.0,True
+volume_tod_z,activity,成交量相对同一分钟历史水平的 z-score（只用之前交易日）,volume_tod_z,,3.828,True
+ticks_tod_z,activity,成交笔数相对同一分钟历史水平的 z-score（只用之前交易日）,ticks_tod_z,,3.874,True
+trade_filled,activity,这一分钟没有成交（价格是 ffill 出来的）,trade_filled,,0.0,False
+fill_frac_30,activity,过去 30 分钟里没有成交的分钟占比,fill_frac,30.0,0.0,True
+min_since_trade,activity,距离上一笔真实成交过了多少分钟（上限 120）,min_since_trade,,0.0,True
+amihud_5,liquidity,过去 5 分钟 Amihud 非流动性 |r| / 成交额 (log),amihud,5.0,1.293,True
+amihud_15,liquidity,过去 15 分钟 Amihud 非流动性 |r| / 成交额 (log),amihud,15.0,0.057,True
+amihud_30,liquidity,过去 30 分钟 Amihud 非流动性 |r| / 成交额 (log),amihud,30.0,0.0,True
+amihud_60,liquidity,过去 60 分钟 Amihud 非流动性 |r| / 成交额 (log),amihud,60.0,0.0,True
+amihud_120,liquidity,过去 120 分钟 Amihud 非流动性 |r| / 成交额 (log),amihud,120.0,0.0,True
+roll_15,liquidity,"过去 15 分钟 Roll 隐含 spread 2*sqrt(max(-cov(r_t, r_t-1), 0))",roll,15.0,0.019,True
+roll_30,liquidity,"过去 30 分钟 Roll 隐含 spread 2*sqrt(max(-cov(r_t, r_t-1), 0))",roll,30.0,0.019,True
+roll_60,liquidity,"过去 60 分钟 Roll 隐含 spread 2*sqrt(max(-cov(r_t, r_t-1), 0))",roll,60.0,0.019,True
+roll_120,liquidity,"过去 120 分钟 Roll 隐含 spread 2*sqrt(max(-cov(r_t, r_t-1), 0))",roll,120.0,0.019,True
+rel_spread,quote,相对 spread (ask - bid) / mid,rel_spread,,0.0,True
+log_spread,quote,log(rel_spread + eps),log_spread,,0.0,True
+spread_chg,quote,rel_spread 的 1 分钟变化,spread_chg,,0.0,True
+spread_mean_5,quote,过去 5 分钟 rel_spread 均值,spread_mean,5.0,0.0,True
+spread_mean_15,quote,过去 15 分钟 rel_spread 均值,spread_mean,15.0,0.0,True
+spread_mean_30,quote,过去 30 分钟 rel_spread 均值,spread_mean,30.0,0.0,True
+spread_mean_60,quote,过去 60 分钟 rel_spread 均值,spread_mean,60.0,0.0,True
+spread_mean_120,quote,过去 120 分钟 rel_spread 均值,spread_mean,120.0,0.0,True
+spread_std_5,quote,过去 5 分钟 rel_spread 标准差,spread_std,5.0,0.002,True
+spread_std_15,quote,过去 15 分钟 rel_spread 标准差,spread_std,15.0,0.002,True
+spread_std_30,quote,过去 30 分钟 rel_spread 标准差,spread_std,30.0,0.002,True
+spread_std_60,quote,过去 60 分钟 rel_spread 标准差,spread_std,60.0,0.002,True
+spread_std_120,quote,过去 120 分钟 rel_spread 标准差,spread_std,120.0,0.002,True
+spread_rel_norm,quote,rel_spread / 自己过去 30 分钟的均值,spread_rel_norm,,0.0,True
+mid_ret_1,quote,mid 的 1 分钟 log return（不含隔夜）,mid_ret,1.0,0.0,True
+mid_ret_5,quote,过去 5 分钟 mid 累计 return,mid_ret,5.0,0.0,True
+mid_rv_5,quote,过去 5 分钟 mid realized vol,mid_rv,5.0,0.0,True
+mid_ret_15,quote,过去 15 分钟 mid 累计 return,mid_ret,15.0,0.0,True
+mid_rv_15,quote,过去 15 分钟 mid realized vol,mid_rv,15.0,0.0,True
+mid_ret_30,quote,过去 30 分钟 mid 累计 return,mid_ret,30.0,0.0,True
+mid_rv_30,quote,过去 30 分钟 mid realized vol,mid_rv,30.0,0.0,True
+mid_ret_60,quote,过去 60 分钟 mid 累计 return,mid_ret,60.0,0.0,True
+mid_rv_60,quote,过去 60 分钟 mid realized vol,mid_rv,60.0,0.0,True
+mid_ret_120,quote,过去 120 分钟 mid 累计 return,mid_ret,120.0,0.0,True
+mid_rv_120,quote,过去 120 分钟 mid realized vol,mid_rv,120.0,0.0,True
+size_imb,quote,bid/ask 报价量不平衡 (bid - ask)/(bid + ask),size_imb,,0.0,True
+tick_imb,quote,bid/ask 报价更新次数不平衡,tick_imb,,0.0,True
+size_imb_mean_5,quote,过去 5 分钟 size_imb 均值,size_imb_mean,5.0,0.0,True
+tick_imb_mean_5,quote,过去 5 分钟 tick_imb 均值,tick_imb_mean,5.0,0.0,True
+size_imb_mean_15,quote,过去 15 分钟 size_imb 均值,size_imb_mean,15.0,0.0,True
+tick_imb_mean_15,quote,过去 15 分钟 tick_imb 均值,tick_imb_mean,15.0,0.0,True
+size_imb_mean_30,quote,过去 30 分钟 size_imb 均值,size_imb_mean,30.0,0.0,True
+tick_imb_mean_30,quote,过去 30 分钟 tick_imb 均值,tick_imb_mean,30.0,0.0,True
+size_imb_mean_60,quote,过去 60 分钟 size_imb 均值,size_imb_mean,60.0,0.0,True
+tick_imb_mean_60,quote,过去 60 分钟 tick_imb 均值,tick_imb_mean,60.0,0.0,True
+size_imb_mean_120,quote,过去 120 分钟 size_imb 均值,size_imb_mean,120.0,0.0,True
+tick_imb_mean_120,quote,过去 120 分钟 tick_imb 均值,tick_imb_mean,120.0,0.0,True
+log_quote_size,quote,log(1 + bid 量 + ask 量),log_quote_size,,0.0,True
+log_quote_ticks,quote,log(1 + 报价更新次数),log_quote_ticks,,0.0,True
+quote_ticks_mean_5,quote,过去 5 分钟 log 报价更新次数均值,quote_ticks_mean,5.0,0.0,True
+quote_ticks_mean_15,quote,过去 15 分钟 log 报价更新次数均值,quote_ticks_mean,15.0,0.0,True
+quote_ticks_mean_30,quote,过去 30 分钟 log 报价更新次数均值,quote_ticks_mean,30.0,0.0,True
+quote_ticks_mean_60,quote,过去 60 分钟 log 报价更新次数均值,quote_ticks_mean,60.0,0.0,True
+quote_ticks_mean_120,quote,过去 120 分钟 log 报价更新次数均值,quote_ticks_mean,120.0,0.0,True
+quote_ticks_accel,quote,报价更新加速：短窗口均值 - 长窗口均值,quote_ticks_accel,,0.0,True
+trade_quote_ratio,quote,成交笔数相对报价更新次数 (log 差),trade_quote_ratio,,0.0,True
+spread_pos,quote,"成交价在 spread 里的位置 (trade - mid)/(spread/2)，截到 [-5, 5]",spread_pos,,0.0,True
+eff_half_spread,quote,有效半 spread |trade - mid| / mid,eff_half_spread,,0.0,True
+quote_filled,quote,这一分钟 bid 或 ask 是 ffill 出来的,quote_filled,,0.0,False
+quote_fill_frac_30,quote,过去 30 分钟报价缺失的分钟占比,quote_fill_frac,30.0,0.0,True
+quote_locked,quote,bid == ask,quote_locked,,0.0,False
+quote_repaired,quote,crossed 被修复过 (1/2 -> 1),quote_repaired,,0.0,False
+ofi_1,orderflow,order flow imbalance (Cont-Kukanov-Stoikov 的分钟 bar 近似)，除以平均深度,ofi,1.0,0.0,True
+ofi_5,orderflow,过去 5 分钟 OFI 之和 / 同期深度之和,ofi,5.0,0.0,True
+ofi_abs_5,orderflow,|ofi_5|（不平衡的强度，与方向无关）,ofi_abs,5.0,0.0,True
+ofi_15,orderflow,过去 15 分钟 OFI 之和 / 同期深度之和,ofi,15.0,0.0,True
+ofi_abs_15,orderflow,|ofi_15|（不平衡的强度，与方向无关）,ofi_abs,15.0,0.0,True
+ofi_30,orderflow,过去 30 分钟 OFI 之和 / 同期深度之和,ofi,30.0,0.0,True
+ofi_abs_30,orderflow,|ofi_30|（不平衡的强度，与方向无关）,ofi_abs,30.0,0.0,True
+ofi_60,orderflow,过去 60 分钟 OFI 之和 / 同期深度之和,ofi,60.0,0.0,True
+ofi_abs_60,orderflow,|ofi_60|（不平衡的强度，与方向无关）,ofi_abs,60.0,0.0,True
+ofi_120,orderflow,过去 120 分钟 OFI 之和 / 同期深度之和,ofi,120.0,0.0,True
+ofi_abs_120,orderflow,|ofi_120|（不平衡的强度，与方向无关）,ofi_abs,120.0,0.0,True
+queue_imb,orderflow,队列不平衡 (bid 平均量 - ask 平均量) / 两者之和,queue_imb,,0.0,True
+micro_dev,orderflow,(microprice - mid) / mid = queue_imb * rel_spread / 2,micro_dev,,0.0,True
+tfi_5,orderflow,过去 5 分钟成交流不平衡（quote rule 签名成交量 / 总成交量）,tfi,5.0,0.0,True
+tfi_abs_5,orderflow,|tfi_5|,tfi_abs,5.0,0.0,True
+bvc_imb_5,orderflow,过去 5 分钟 BVC 买卖不平衡,bvc_imb,5.0,0.0,True
+vpin_5,orderflow,过去 5 分钟 VPIN 风格的知情交易强度 sum|买 - 卖| / 总量,vpin,5.0,0.0,True
+tfi_15,orderflow,过去 15 分钟成交流不平衡（quote rule 签名成交量 / 总成交量）,tfi,15.0,0.0,True
+tfi_abs_15,orderflow,|tfi_15|,tfi_abs,15.0,0.0,True
+bvc_imb_15,orderflow,过去 15 分钟 BVC 买卖不平衡,bvc_imb,15.0,0.0,True
+vpin_15,orderflow,过去 15 分钟 VPIN 风格的知情交易强度 sum|买 - 卖| / 总量,vpin,15.0,0.0,True
+tfi_30,orderflow,过去 30 分钟成交流不平衡（quote rule 签名成交量 / 总成交量）,tfi,30.0,0.0,True
+tfi_abs_30,orderflow,|tfi_30|,tfi_abs,30.0,0.0,True
+bvc_imb_30,orderflow,过去 30 分钟 BVC 买卖不平衡,bvc_imb,30.0,0.0,True
+vpin_30,orderflow,过去 30 分钟 VPIN 风格的知情交易强度 sum|买 - 卖| / 总量,vpin,30.0,0.0,True
+tfi_60,orderflow,过去 60 分钟成交流不平衡（quote rule 签名成交量 / 总成交量）,tfi,60.0,0.0,True
+tfi_abs_60,orderflow,|tfi_60|,tfi_abs,60.0,0.0,True
+bvc_imb_60,orderflow,过去 60 分钟 BVC 买卖不平衡,bvc_imb,60.0,0.0,True
+vpin_60,orderflow,过去 60 分钟 VPIN 风格的知情交易强度 sum|买 - 卖| / 总量,vpin,60.0,0.0,True
+tfi_120,orderflow,过去 120 分钟成交流不平衡（quote rule 签名成交量 / 总成交量）,tfi,120.0,0.0,True
+tfi_abs_120,orderflow,|tfi_120|,tfi_abs,120.0,0.0,True
+bvc_imb_120,orderflow,过去 120 分钟 BVC 买卖不平衡,bvc_imb,120.0,0.0,True
+vpin_120,orderflow,过去 120 分钟 VPIN 风格的知情交易强度 sum|买 - 卖| / 总量,vpin,120.0,0.0,True
+min_since_open,calendar,距开盘分钟数,min_since_open,,0.0,False
+min_to_close,calendar,距收盘分钟数,min_to_close,,0.0,False
+day_of_week,calendar,星期几 (0 = 周一),day_of_week,,0.0,False
+tod_sin_1,calendar,日内时钟第 1 阶 sin,tod_sin_1,,0.0,False
+tod_cos_1,calendar,日内时钟第 1 阶 cos,tod_cos_1,,0.0,False
+tod_sin_2,calendar,日内时钟第 2 阶 sin,tod_sin_2,,0.0,False
+tod_cos_2,calendar,日内时钟第 2 阶 cos,tod_cos_2,,0.0,False
+tod_sin_3,calendar,日内时钟第 3 阶 sin,tod_sin_3,,0.0,False
+tod_cos_3,calendar,日内时钟第 3 阶 cos,tod_cos_3,,0.0,False
+is_open_30,calendar,开盘后 30 分钟内,is_open_30,,0.0,False
+is_close_30,calendar,收盘前 30 分钟内,is_close_30,,0.0,False
+prev_day_rv,daily,前一交易日全天 realized vol,prev_day_rv,,0.735,True
+prev_day_rv_last30,daily,前一交易日收盘前 30 分钟 realized vol,prev_day_rv_last30,,0.735,True
+prev_5d_rv,daily,之前 5 个交易日全天 realized vol 的均值,prev_5d_rv,,0.735,True
+prev_22d_rv,daily,之前 22 个交易日全天 realized vol 的均值（HAR 的月度项）,prev_22d_rv,,3.781,True
+prev_day_ret,daily,前一交易日 open-to-close return,prev_day_ret,,0.735,True
+prev_day_range,daily,前一交易日 log(最高/最低),prev_day_range,,0.735,True
+prev_day_logvol,daily,前一交易日 log 总成交量,prev_day_logvol,,0.735,True
+prev_5d_logvol,daily,之前 5 个交易日 log 总成交量均值,prev_5d_logvol,,0.735,True
+prev_day_spread,daily,前一交易日平均 rel_spread,prev_day_spread,,0.735,True
+prev_day_fill_frac,daily,前一交易日没有成交的分钟占比,prev_day_fill_frac,,0.735,True
+overnight_gap,daily,隔夜跳空 log(今开 / 昨收)；当天第一笔成交之前为 0,overnight_gap,,0.735,True
+abs_overnight_gap,daily,|overnight_gap|,abs_overnight_gap,,0.735,True
+gap_over_prev_rv,daily,|overnight_gap| / 前一日 realized vol,gap_over_prev_rv,,0.735,True
+pm_quote_minutes,daily,今天盘前 (04:00-09:29) 有报价的分钟数,pm_quote_minutes,,0.0,True
+pm_quote_ticks,daily,今天盘前报价更新次数 (log1p),pm_quote_ticks,,0.0,True
+pm_spread_median,daily,今天盘前相对 spread 中位数,pm_spread_median,,1.048,True
+pm_mid_ret,daily,盘前最后一个有效 mid 相对昨收的 log return,pm_mid_ret,,1.765,True
+pm_mid_range,daily,盘前 mid 的 log(最高/最低),pm_mid_range,,1.048,True
+prev_ah_quote_ticks,daily,前一交易日盘后报价更新次数 (log1p),prev_ah_quote_ticks,,0.0,True
+prev_ah_mid_ret,daily,前一交易日盘后最后一个有效 mid 相对当日收盘的 log return,prev_ah_mid_ret,,2.213,True
+tod_rvfwd_5,price,同一分钟在之前交易日的 forward 5 分钟 RV（均方根，不含当天）,tod_rvfwd_5,,5.035,True
+tod_rvfwd_15,price,同一分钟在之前交易日的 forward 15 分钟 RV（均方根，不含当天）,tod_rvfwd_15,,7.493,True
+tod_rvfwd_30,price,同一分钟在之前交易日的 forward 30 分钟 RV（均方根，不含当天）,tod_rvfwd_30,,11.184,True
+mkt_ret_1,cross,其他 asset 同一分钟 return 的均值,mkt_ret,1.0,0.0,False
+mkt_absret_1,cross,其他 asset 同一分钟 |return| 的均值,mkt_absret_1,,0.0,False
+mkt_ret_15,cross,其他 asset 过去 15 分钟 return 的均值,mkt_ret,15.0,0.0,False
+mkt_logrv_15,cross,其他 asset logrv_15 的均值,mkt_logrv,15.0,0.0,False
+mkt_log_spread,cross,其他 asset log_spread 的均值,mkt_log_spread,,0.0,False
+mkt_vol_tod_z,cross,其他 asset volume_tod_z 的均值,mkt_vol_tod_z,,1.12,False
+mkt_logrv_5,cross,其他 asset logrv_5 的均值,mkt_logrv,5.0,0.0,False
+mkt_ret_5,cross,其他 asset 过去 5 分钟 return 的均值,mkt_ret,5.0,0.0,False
+mkt_logrv_30,cross,其他 asset logrv_30 的均值,mkt_logrv,30.0,0.0,False
+mkt_ret_30,cross,其他 asset 过去 30 分钟 return 的均值,mkt_ret,30.0,0.0,False
+mkt_logrv_60,cross,其他 asset logrv_60 的均值,mkt_logrv,60.0,0.0,False
+mkt_ret_60,cross,其他 asset 过去 60 分钟 return 的均值,mkt_ret,60.0,0.0,False
+mkt_logrv_120,cross,其他 asset logrv_120 的均值,mkt_logrv,120.0,0.0,False
+mkt_ret_120,cross,其他 asset 过去 120 分钟 return 的均值,mkt_ret,120.0,0.0,False
+excess_ret_1,cross,自己的 return - 市场 return,excess_ret_1,,0.0,True
+rel_logrv_15,cross,自己的 logrv_15 - 市场 logrv_15,rel_logrv_15,,0.0,True
+mkt_n_assets,cross,这一分钟有数据的其他 asset 个数,mkt_n_assets,,0.0,False

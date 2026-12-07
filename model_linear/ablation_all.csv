@@ -1,0 +1,1153 @@
+pipeline,H,set,model,n_feat,r2_vs_base,kind
+per_asset,5,all,lasso,285.0,0.46045972038792193,block
+per_asset,5,all,ridge,285.0,0.4598598909692595,block
+per_asset,5,all,ols,285.0,0.4578272782966416,block
+per_asset,5,- price,lasso,178.0,0.45410545416836035,block
+per_asset,5,- price,ridge,178.0,0.4526654272428119,block
+per_asset,5,- price,ols,178.0,0.45151462147072563,block
+per_asset,5,- daily,lasso,265.0,0.4608804030413187,block
+per_asset,5,- daily,ridge,265.0,0.459737684602907,block
+per_asset,5,- daily,ols,265.0,0.45857668489513337,block
+per_asset,5,- calendar,lasso,274.0,0.458126217208249,block
+per_asset,5,- calendar,ridge,274.0,0.4577487324422427,block
+per_asset,5,- calendar,ols,274.0,0.4548198859217606,block
+per_asset,5,- activity,lasso,249.0,0.45898574841713013,block
+per_asset,5,- activity,ridge,249.0,0.45783823545747415,block
+per_asset,5,- activity,ols,249.0,0.455372818475125,block
+per_asset,5,- liquidity,lasso,276.0,0.46046280688497565,block
+per_asset,5,- liquidity,ridge,276.0,0.4597375290447765,block
+per_asset,5,- liquidity,ols,276.0,0.4575087320365565,block
+per_asset,5,- cross,lasso,268.0,0.45703396897997783,block
+per_asset,5,- cross,ridge,268.0,0.4567794150649981,block
+per_asset,5,- cross,ols,268.0,0.4536755395994825,block
+per_asset,5,- quote,lasso,233.0,0.45869572597116526,block
+per_asset,5,- quote,ridge,233.0,0.45926590931599487,block
+per_asset,5,- quote,ols,233.0,0.45804003611901056,block
+per_asset,5,- orderflow,lasso,252.0,0.4606980651548468,block
+per_asset,5,- orderflow,ridge,252.0,0.45972988038032303,block
+per_asset,5,- orderflow,ols,252.0,0.4582989801727967,block
+per_asset,5,+ price,lasso,107.0,0.4532431944036893,block
+per_asset,5,+ price,ridge,107.0,0.4528502495431782,block
+per_asset,5,+ price,ols,107.0,0.45232695316322546,block
+per_asset,5,+ daily,lasso,127.0,0.4513823484130479,block
+per_asset,5,+ daily,ridge,127.0,0.4509819751695813,block
+per_asset,5,+ daily,ols,127.0,0.44881521224222964,block
+per_asset,5,+ calendar,lasso,138.0,0.45080156112398084,block
+per_asset,5,+ calendar,ridge,138.0,0.4532564627134391,block
+per_asset,5,+ calendar,ols,138.0,0.4457679690849873,block
+per_asset,5,+ activity,lasso,174.0,0.45488100311670143,block
+per_asset,5,+ activity,ridge,174.0,0.4554601612474447,block
+per_asset,5,+ activity,ols,174.0,0.45300722262431814,block
+per_asset,5,+ liquidity,lasso,183.0,0.45501210946448933,block
+per_asset,5,+ liquidity,ridge,183.0,0.455564661818023,block
+per_asset,5,+ liquidity,ols,183.0,0.4539476669435737,block
+per_asset,5,+ cross,lasso,200.0,0.4585222053047898,block
+per_asset,5,+ cross,ridge,200.0,0.4595825915161298,block
+per_asset,5,+ cross,ols,200.0,0.45762165931029686,block
+per_asset,5,+ quote,lasso,252.0,0.4606980651548468,block
+per_asset,5,+ quote,ridge,252.0,0.45972988038032303,block
+per_asset,5,+ quote,ols,252.0,0.4582989801727967,block
+per_asset,5,only logrv_H,lasso,1.0,0.3061533964306622,block
+per_asset,5,only logrv_H,ridge,1.0,0.3063212756972501,block
+per_asset,5,only logrv_H,ols,1.0,0.30872828537854613,block
+per_asset,5,HAR (logrv 5+30+120),lasso,3.0,0.4135759204571897,block
+per_asset,5,HAR (logrv 5+30+120),ridge,3.0,0.41389683541802247,block
+per_asset,5,HAR (logrv 5+30+120),ols,3.0,0.4153149286627136,block
+per_asset,5,trade only,lasso,152.0,0.45431835984041047,block
+per_asset,5,trade only,ridge,152.0,0.4556261532732485,block
+per_asset,5,trade only,ols,152.0,0.45365450241991123,block
+per_asset,5,trade + quote + orderflow,lasso,237.0,0.45536768743759404,block
+per_asset,5,trade + quote + orderflow,ridge,237.0,0.4550756555194122,block
+per_asset,5,trade + quote + orderflow,ols,237.0,0.45340313937967824,block
+per_asset,5,only 5,lasso,116.0,0.4533995380024818,window
+per_asset,5,only 5,ridge,116.0,0.45332672098169424,window
+per_asset,5,only 5,ols,116.0,0.4453830209095857,window
+per_asset,5,only 15,lasso,117.0,0.4545908619208642,window
+per_asset,5,only 15,ridge,117.0,0.4546365529689621,window
+per_asset,5,only 15,ols,117.0,0.45305098312896874,window
+per_asset,5,only 30,lasso,117.0,0.45547065122012376,window
+per_asset,5,only 30,ridge,117.0,0.45518068852123394,window
+per_asset,5,only 30,ols,117.0,0.45283764162545326,window
+per_asset,5,only 60,lasso,117.0,0.45643555759764654,window
+per_asset,5,only 60,ridge,117.0,0.4553760501291555,window
+per_asset,5,only 60,ols,117.0,0.4531529457810475,window
+per_asset,5,only 120,lasso,115.0,0.4558782957223796,window
+per_asset,5,only 120,ridge,115.0,0.45334249033694407,window
+per_asset,5,only 120,ols,115.0,0.4520839621198012,window
+per_asset,5,5+30,lasso,157.0,0.4575430404403611,window
+per_asset,5,5+30,ridge,157.0,0.4568949164865701,window
+per_asset,5,5+30,ols,157.0,0.45465367417716507,window
+per_asset,5,5+30+120,lasso,196.0,0.4593684796825255,window
+per_asset,5,5+30+120,ridge,196.0,0.45877041146608655,window
+per_asset,5,5+30+120,ols,196.0,0.4563150377393037,window
+per_asset,5,1+5+15+30 (PDF),lasso,205.0,0.45796021866723624,window
+per_asset,5,1+5+15+30 (PDF),ridge,205.0,0.457391311372667,window
+per_asset,5,1+5+15+30 (PDF),ols,205.0,0.45458483623734125,window
+per_asset,5,all windows,lasso,285.0,0.46045972038792193,window
+per_asset,5,all windows,ridge,285.0,0.4598598909692595,window
+per_asset,5,all windows,ols,285.0,0.4578272782966416,window
+per_asset,5,top-1 window per family,lasso,117.0,0.4550056510461037,window
+per_asset,5,top-1 window per family,ridge,117.0,0.4549655185465119,window
+per_asset,5,top-1 window per family,ols,117.0,0.45071135548339913,window
+per_asset,5,top-2 window per family,lasso,158.0,0.4573454284770787,window
+per_asset,5,top-2 window per family,ridge,158.0,0.45716583166495117,window
+per_asset,5,top-2 window per family,ols,158.0,0.45489821382832274,window
+per_asset,5,top-3 window per family,lasso,199.0,0.4583107319408807,window
+per_asset,5,top-3 window per family,ridge,199.0,0.4578770984481584,window
+per_asset,5,top-3 window per family,ols,199.0,0.45603335433322767,window
+per_asset,15,all,lasso,285.0,0.4100422164954546,block
+per_asset,15,all,ridge,285.0,0.410635400587667,block
+per_asset,15,all,ols,285.0,0.4008306459622719,block
+per_asset,15,- price,lasso,178.0,0.3903001548441051,block
+per_asset,15,- price,ridge,178.0,0.3874746059444939,block
+per_asset,15,- price,ols,178.0,0.3800547040232105,block
+per_asset,15,- daily,lasso,265.0,0.41109767064767255,block
+per_asset,15,- daily,ridge,265.0,0.40904515270725716,block
+per_asset,15,- daily,ols,265.0,0.40629258998581164,block
+per_asset,15,- calendar,lasso,274.0,0.40629849155510955,block
+per_asset,15,- calendar,ridge,274.0,0.40753545165393157,block
+per_asset,15,- calendar,ols,274.0,0.39733990024993304,block
+per_asset,15,- activity,lasso,249.0,0.4079226535747902,block
+per_asset,15,- activity,ridge,249.0,0.4089626031740613,block
+per_asset,15,- activity,ols,249.0,0.3998177363178782,block
+per_asset,15,- liquidity,lasso,276.0,0.4091362753436486,block
+per_asset,15,- liquidity,ridge,276.0,0.4109815132304573,block
+per_asset,15,- liquidity,ols,276.0,0.39121021343731033,block
+per_asset,15,- cross,lasso,268.0,0.39827440218269816,block
+per_asset,15,- cross,ridge,268.0,0.4010556197778138,block
+per_asset,15,- cross,ols,268.0,0.39025614734172576,block
+per_asset,15,- quote,lasso,233.0,0.40521023958658975,block
+per_asset,15,- quote,ridge,233.0,0.4060818413543822,block
+per_asset,15,- quote,ols,233.0,0.3951967344129015,block
+per_asset,15,- orderflow,lasso,252.0,0.40910254163412374,block
+per_asset,15,- orderflow,ridge,252.0,0.41209781578262694,block
+per_asset,15,- orderflow,ols,252.0,0.38728863023820637,block
+per_asset,15,+ price,lasso,107.0,0.393278371611018,block
+per_asset,15,+ price,ridge,107.0,0.39260887290234503,block
+per_asset,15,+ price,ols,107.0,0.3903761523463598,block
+per_asset,15,+ daily,lasso,127.0,0.3275494849685068,block
+per_asset,15,+ daily,ridge,127.0,0.38056776741462717,block
+per_asset,15,+ daily,ols,127.0,0.29746372131443644,block
+per_asset,15,+ calendar,lasso,138.0,0.37054958635564283,block
+per_asset,15,+ calendar,ridge,138.0,0.38504456589999025,block
+per_asset,15,+ calendar,ols,138.0,0.343142169753603,block
+per_asset,15,+ activity,lasso,174.0,0.39009140860564395,block
+per_asset,15,+ activity,ridge,174.0,0.3918133762954856,block
+per_asset,15,+ activity,ols,174.0,0.38677883996511553,block
+per_asset,15,+ liquidity,lasso,183.0,0.3901465979003268,block
+per_asset,15,+ liquidity,ridge,183.0,0.39184270064058113,block
+per_asset,15,+ liquidity,ols,183.0,0.3872409534197123,block
+per_asset,15,+ cross,lasso,200.0,0.40391041263573757,block
+per_asset,15,+ cross,ridge,200.0,0.40700454522186746,block
+per_asset,15,+ cross,ols,200.0,0.39452422373115603,block
+per_asset,15,+ quote,lasso,252.0,0.40910254163412374,block
+per_asset,15,+ quote,ridge,252.0,0.41209781578262694,block
+per_asset,15,+ quote,ols,252.0,0.38728863023820637,block
+per_asset,15,only logrv_H,lasso,1.0,0.1963849773398254,block
+per_asset,15,only logrv_H,ridge,1.0,0.19241111858695814,block
+per_asset,15,only logrv_H,ols,1.0,0.20168489081525975,block
+per_asset,15,HAR (logrv 5+30+120),lasso,3.0,0.2981995536556412,block
+per_asset,15,HAR (logrv 5+30+120),ridge,3.0,0.3007777450150285,block
+per_asset,15,HAR (logrv 5+30+120),ols,3.0,0.3029190718127728,block
+per_asset,15,trade only,lasso,152.0,0.39456375300102353,block
+per_asset,15,trade only,ridge,152.0,0.3922104388445907,block
+per_asset,15,trade only,ols,152.0,0.392873878878651,block
+per_asset,15,trade + quote + orderflow,lasso,237.0,0.3956318626195542,block
+per_asset,15,trade + quote + orderflow,ridge,237.0,0.3964018021103126,block
+per_asset,15,trade + quote + orderflow,ols,237.0,0.3914079083628438,block
+per_asset,15,only 5,lasso,116.0,0.3890518471004457,window
+per_asset,15,only 5,ridge,116.0,0.38011500547454513,window
+per_asset,15,only 5,ols,116.0,0.3569202515916974,window
+per_asset,15,only 15,lasso,117.0,0.4014034009364028,window
+per_asset,15,only 15,ridge,117.0,0.3991319333859781,window
+per_asset,15,only 15,ols,117.0,0.3849740541815724,window
+per_asset,15,only 30,lasso,117.0,0.4005019716017051,window
+per_asset,15,only 30,ridge,117.0,0.39966229032656064,window
+per_asset,15,only 30,ols,117.0,0.39405609193178925,window
+per_asset,15,only 60,lasso,117.0,0.3996651939175603,window
+per_asset,15,only 60,ridge,117.0,0.3989994108745446,window
+per_asset,15,only 60,ols,117.0,0.39220564655980594,window
+per_asset,15,only 120,lasso,115.0,0.40013060024471714,window
+per_asset,15,only 120,ridge,115.0,0.3932022036844559,window
+per_asset,15,only 120,ols,115.0,0.38418164861593507,window
+per_asset,15,5+30,lasso,157.0,0.4050918164881412,window
+per_asset,15,5+30,ridge,157.0,0.4040626196734918,window
+per_asset,15,5+30,ols,157.0,0.40032905718711376,window
+per_asset,15,5+30+120,lasso,196.0,0.40786114543809193,window
+per_asset,15,5+30+120,ridge,196.0,0.40717763616351377,window
+per_asset,15,5+30+120,ols,196.0,0.373826760643173,window
+per_asset,15,1+5+15+30 (PDF),lasso,205.0,0.4065684403394262,window
+per_asset,15,1+5+15+30 (PDF),ridge,205.0,0.4067495457283924,window
+per_asset,15,1+5+15+30 (PDF),ols,205.0,0.4020910829719957,window
+per_asset,15,all windows,lasso,285.0,0.4100422164954546,window
+per_asset,15,all windows,ridge,285.0,0.410635400587667,window
+per_asset,15,all windows,ols,285.0,0.4008306459622719,window
+per_asset,15,top-1 window per family,lasso,117.0,0.39823470822381435,window
+per_asset,15,top-1 window per family,ridge,117.0,0.3972458701446294,window
+per_asset,15,top-1 window per family,ols,117.0,0.38727776652214707,window
+per_asset,15,top-2 window per family,lasso,158.0,0.4033133232241565,window
+per_asset,15,top-2 window per family,ridge,158.0,0.40544993688931297,window
+per_asset,15,top-2 window per family,ols,158.0,0.39113784871528634,window
+per_asset,15,top-3 window per family,lasso,199.0,0.40711452586562746,window
+per_asset,15,top-3 window per family,ridge,199.0,0.40810585810242284,window
+per_asset,15,top-3 window per family,ols,199.0,0.39668270646141246,window
+per_asset,30,all,lasso,285.0,0.4209963334507735,block
+per_asset,30,all,ridge,285.0,0.42248497933876905,block
+per_asset,30,all,ols,285.0,0.4110824047504328,block
+per_asset,30,- price,lasso,178.0,0.3857838384560194,block
+per_asset,30,- price,ridge,178.0,0.38601618301650065,block
+per_asset,30,- price,ols,178.0,0.36971986465988194,block
+per_asset,30,- daily,lasso,265.0,0.42074129038560415,block
+per_asset,30,- daily,ridge,265.0,0.4159423445308169,block
+per_asset,30,- daily,ols,265.0,0.41093926906266687,block
+per_asset,30,- calendar,lasso,274.0,0.418835239723922,block
+per_asset,30,- calendar,ridge,274.0,0.41862093548743873,block
+per_asset,30,- calendar,ols,274.0,0.4107616910062851,block
+per_asset,30,- activity,lasso,249.0,0.4175629512348411,block
+per_asset,30,- activity,ridge,249.0,0.42067208437841563,block
+per_asset,30,- activity,ols,249.0,0.39234492926905107,block
+per_asset,30,- liquidity,lasso,276.0,0.41877958482499933,block
+per_asset,30,- liquidity,ridge,276.0,0.4231881473236172,block
+per_asset,30,- liquidity,ols,276.0,0.4052594676932878,block
+per_asset,30,- cross,lasso,268.0,0.40056475465746877,block
+per_asset,30,- cross,ridge,268.0,0.4014952194220539,block
+per_asset,30,- cross,ols,268.0,0.37773936307535283,block
+per_asset,30,- quote,lasso,233.0,0.4168547704789344,block
+per_asset,30,- quote,ridge,233.0,0.41681139633723496,block
+per_asset,30,- quote,ols,233.0,0.39480205753288233,block
+per_asset,30,- orderflow,lasso,252.0,0.42133797171410314,block
+per_asset,30,- orderflow,ridge,252.0,0.4242777273362661,block
+per_asset,30,- orderflow,ols,252.0,0.4112127406376882,block
+per_asset,30,+ price,lasso,107.0,0.3993685215124627,block
+per_asset,30,+ price,ridge,107.0,0.3958050411978461,block
+per_asset,30,+ price,ols,107.0,0.3930455226466263,block
+per_asset,30,+ daily,lasso,127.0,0.35280127969495634,block
+per_asset,30,+ daily,ridge,127.0,0.378744217090374,block
+per_asset,30,+ daily,ols,127.0,0.28694627275092854,block
+per_asset,30,+ calendar,lasso,138.0,0.33916010079001613,block
+per_asset,30,+ calendar,ridge,138.0,0.38314921908538346,block
+per_asset,30,+ calendar,ols,138.0,0.20406050766598027,block
+per_asset,30,+ activity,lasso,174.0,0.3914025181108409,block
+per_asset,30,+ activity,ridge,174.0,0.3973169241495783,block
+per_asset,30,+ activity,ols,174.0,0.3816744847080623,block
+per_asset,30,+ liquidity,lasso,183.0,0.39088906034669024,block
+per_asset,30,+ liquidity,ridge,183.0,0.39602950357276556,block
+per_asset,30,+ liquidity,ols,183.0,0.3821656070382754,block
+per_asset,30,+ cross,lasso,200.0,0.4165463636766543,block
+per_asset,30,+ cross,ridge,200.0,0.41810323535256055,block
+per_asset,30,+ cross,ols,200.0,0.39443314207811075,block
+per_asset,30,+ quote,lasso,252.0,0.42133797171410314,block
+per_asset,30,+ quote,ridge,252.0,0.4242777273362661,block
+per_asset,30,+ quote,ols,252.0,0.4112127406376882,block
+per_asset,30,only logrv_H,lasso,1.0,0.22069547377624243,block
+per_asset,30,only logrv_H,ridge,1.0,0.22375512588966107,block
+per_asset,30,only logrv_H,ols,1.0,0.22999454759495663,block
+per_asset,30,HAR (logrv 5+30+120),lasso,3.0,0.25631720051785833,block
+per_asset,30,HAR (logrv 5+30+120),ridge,3.0,0.26461459801429243,block
+per_asset,30,HAR (logrv 5+30+120),ols,3.0,0.2667458512277665,block
+per_asset,30,trade only,lasso,152.0,0.39456087244481797,block
+per_asset,30,trade only,ridge,152.0,0.39476380065611494,block
+per_asset,30,trade only,ols,152.0,0.3914004068345509,block
+per_asset,30,trade + quote + orderflow,lasso,237.0,0.3981564431687563,block
+per_asset,30,trade + quote + orderflow,ridge,237.0,0.3946893860254359,block
+per_asset,30,trade + quote + orderflow,ols,237.0,0.3937827085157237,block
+per_asset,30,only 5,lasso,116.0,0.3478556343075927,window
+per_asset,30,only 5,ridge,116.0,0.366406535782133,window
+per_asset,30,only 5,ols,116.0,0.29685111399182373,window
+per_asset,30,only 15,lasso,117.0,0.4025497206090327,window
+per_asset,30,only 15,ridge,117.0,0.40202895709709385,window
+per_asset,30,only 15,ols,117.0,0.38645696438577526,window
+per_asset,30,only 30,lasso,117.0,0.40341779429565594,window
+per_asset,30,only 30,ridge,117.0,0.40346909213747995,window
+per_asset,30,only 30,ols,117.0,0.38741495610437104,window
+per_asset,30,only 60,lasso,117.0,0.4074826284436882,window
+per_asset,30,only 60,ridge,117.0,0.4041948484175444,window
+per_asset,30,only 60,ols,117.0,0.38918199298532485,window
+per_asset,30,only 120,lasso,115.0,0.39571904504310107,window
+per_asset,30,only 120,ridge,115.0,0.39577372364597685,window
+per_asset,30,only 120,ols,115.0,0.3574010341812569,window
+per_asset,30,5+30,lasso,157.0,0.40943667442739184,window
+per_asset,30,5+30,ridge,157.0,0.40995699890264725,window
+per_asset,30,5+30,ols,157.0,0.3846344821217398,window
+per_asset,30,5+30+120,lasso,196.0,0.4188251556518511,window
+per_asset,30,5+30+120,ridge,196.0,0.41605862567726837,window
+per_asset,30,5+30+120,ols,196.0,0.3993506080263709,window
+per_asset,30,1+5+15+30 (PDF),lasso,205.0,0.41093553899558544,window
+per_asset,30,1+5+15+30 (PDF),ridge,205.0,0.41581487813548956,window
+per_asset,30,1+5+15+30 (PDF),ols,205.0,0.3991366351069171,window
+per_asset,30,all windows,lasso,285.0,0.4209963334507735,window
+per_asset,30,all windows,ridge,285.0,0.42248497933876905,window
+per_asset,30,all windows,ols,285.0,0.4110824047504328,window
+per_asset,30,top-1 window per family,lasso,117.0,0.4049449567166221,window
+per_asset,30,top-1 window per family,ridge,117.0,0.4045975438065055,window
+per_asset,30,top-1 window per family,ols,117.0,0.38827762177132885,window
+per_asset,30,top-2 window per family,lasso,158.0,0.40893814841557885,window
+per_asset,30,top-2 window per family,ridge,158.0,0.4139857240554392,window
+per_asset,30,top-2 window per family,ols,158.0,0.3912566387053388,window
+per_asset,30,top-3 window per family,lasso,199.0,0.4162701925990655,window
+per_asset,30,top-3 window per family,ridge,199.0,0.42042893605319065,window
+per_asset,30,top-3 window per family,ols,199.0,0.4044631317109558,window
+pooled,5,all,lasso,285.0,0.4634040544672847,block
+pooled,5,all,ridge,285.0,0.4634487300568578,block
+pooled,5,all,ols,285.0,0.46281676484396694,block
+pooled,5,- price,lasso,178.0,0.4554180348381135,block
+pooled,5,- price,ridge,178.0,0.45530591391401787,block
+pooled,5,- price,ols,178.0,0.4552286631605592,block
+pooled,5,- daily,lasso,265.0,0.4625685854861863,block
+pooled,5,- daily,ridge,265.0,0.46244781427257375,block
+pooled,5,- daily,ols,265.0,0.46210845156944325,block
+pooled,5,- calendar,lasso,274.0,0.4621268201333145,block
+pooled,5,- calendar,ridge,274.0,0.46234366993842,block
+pooled,5,- calendar,ols,274.0,0.4615708970803378,block
+pooled,5,- activity,lasso,249.0,0.4610050864168569,block
+pooled,5,- activity,ridge,249.0,0.4607868810332336,block
+pooled,5,- activity,ols,249.0,0.46023968085540357,block
+pooled,5,- liquidity,lasso,276.0,0.46344948769980043,block
+pooled,5,- liquidity,ridge,276.0,0.46347739513722874,block
+pooled,5,- liquidity,ols,276.0,0.46284839149015233,block
+pooled,5,- cross,lasso,268.0,0.46102790802308613,block
+pooled,5,- cross,ridge,268.0,0.4608458184881369,block
+pooled,5,- cross,ols,268.0,0.4604529898078735,block
+pooled,5,- quote,lasso,233.0,0.4617338575434923,block
+pooled,5,- quote,ridge,233.0,0.4616399818392113,block
+pooled,5,- quote,ols,233.0,0.46126945643819073,block
+pooled,5,- orderflow,lasso,252.0,0.46315860829089994,block
+pooled,5,- orderflow,ridge,252.0,0.46315548987876065,block
+pooled,5,- orderflow,ols,252.0,0.46262795847036675,block
+pooled,5,+ price,lasso,107.0,0.4483776496593185,block
+pooled,5,+ price,ridge,107.0,0.4483922205390941,block
+pooled,5,+ price,ols,107.0,0.44815029663949546,block
+pooled,5,+ daily,lasso,127.0,0.4525220154906353,block
+pooled,5,+ daily,ridge,127.0,0.452775356185927,block
+pooled,5,+ daily,ols,127.0,0.45231478228200084,block
+pooled,5,+ calendar,lasso,138.0,0.4550297050478229,block
+pooled,5,+ calendar,ridge,138.0,0.455130044871196,block
+pooled,5,+ calendar,ols,138.0,0.4546682230623964,block
+pooled,5,+ activity,lasso,174.0,0.45843415363150486,block
+pooled,5,+ activity,ridge,174.0,0.45850980459976387,block
+pooled,5,+ activity,ols,174.0,0.45806394308680776,block
+pooled,5,+ liquidity,lasso,183.0,0.4583696415955998,block
+pooled,5,+ liquidity,ridge,183.0,0.4584506120213876,block
+pooled,5,+ liquidity,ols,183.0,0.45796250671874006,block
+pooled,5,+ cross,lasso,200.0,0.4612949894798646,block
+pooled,5,+ cross,ridge,200.0,0.4613204819115212,block
+pooled,5,+ cross,ols,200.0,0.4610413801258013,block
+pooled,5,+ quote,lasso,252.0,0.46315860829089994,block
+pooled,5,+ quote,ridge,252.0,0.46315548987876065,block
+pooled,5,+ quote,ols,252.0,0.46262795847036675,block
+pooled,5,only logrv_H,lasso,1.0,0.10644679280298797,block
+pooled,5,only logrv_H,ridge,1.0,0.10892848906178565,block
+pooled,5,only logrv_H,ols,1.0,0.11052559139450124,block
+pooled,5,HAR (logrv 5+30+120),lasso,3.0,0.3788159492163917,block
+pooled,5,HAR (logrv 5+30+120),ridge,3.0,0.3793659649726212,block
+pooled,5,HAR (logrv 5+30+120),ols,3.0,0.37934991763964654,block
+pooled,5,trade only,lasso,152.0,0.45514004775105354,block
+pooled,5,trade only,ridge,152.0,0.4552135771941018,block
+pooled,5,trade only,ols,152.0,0.4548001497912886,block
+pooled,5,trade + quote + orderflow,lasso,237.0,0.4586754391500243,block
+pooled,5,trade + quote + orderflow,ridge,237.0,0.45844731544678097,block
+pooled,5,trade + quote + orderflow,ols,237.0,0.45801295151592036,block
+pooled,5,only 5,lasso,116.0,0.4591739987608887,window
+pooled,5,only 5,ridge,116.0,0.4590509011081604,window
+pooled,5,only 5,ols,116.0,0.45899686367139125,window
+pooled,5,only 15,lasso,117.0,0.46059625199829446,window
+pooled,5,only 15,ridge,117.0,0.4605038707998024,window
+pooled,5,only 15,ols,117.0,0.4604125421997184,window
+pooled,5,only 30,lasso,117.0,0.4611095204986231,window
+pooled,5,only 30,ridge,117.0,0.46117828576953035,window
+pooled,5,only 30,ols,117.0,0.46095253433734384,window
+pooled,5,only 60,lasso,117.0,0.4599690726948562,window
+pooled,5,only 60,ridge,117.0,0.45987907345617607,window
+pooled,5,only 60,ols,117.0,0.45976272481682134,window
+pooled,5,only 120,lasso,115.0,0.4591038774163625,window
+pooled,5,only 120,ridge,115.0,0.45901749202021946,window
+pooled,5,only 120,ols,115.0,0.45896006392612787,window
+pooled,5,5+30,lasso,157.0,0.4625326637568816,window
+pooled,5,5+30,ridge,157.0,0.46258448836996025,window
+pooled,5,5+30,ols,157.0,0.4624009321040615,window
+pooled,5,5+30+120,lasso,196.0,0.4629949964716221,window
+pooled,5,5+30+120,ridge,196.0,0.4631117699408057,window
+pooled,5,5+30+120,ols,196.0,0.46291842872226896,window
+pooled,5,1+5+15+30 (PDF),lasso,205.0,0.4627041539854684,window
+pooled,5,1+5+15+30 (PDF),ridge,205.0,0.46272899924927824,window
+pooled,5,1+5+15+30 (PDF),ols,205.0,0.46272734839092544,window
+pooled,5,all windows,lasso,285.0,0.4634040544672847,window
+pooled,5,all windows,ridge,285.0,0.4634487300568578,window
+pooled,5,all windows,ols,285.0,0.46281676484396694,window
+pooled,5,top-1 window per family,lasso,117.0,0.4610015626347953,window
+pooled,5,top-1 window per family,ridge,117.0,0.460957143100894,window
+pooled,5,top-1 window per family,ols,117.0,0.460806408681358,window
+pooled,5,top-2 window per family,lasso,158.0,0.4624331417836589,window
+pooled,5,top-2 window per family,ridge,158.0,0.4624019457259211,window
+pooled,5,top-2 window per family,ols,158.0,0.46218854362461925,window
+pooled,5,top-3 window per family,lasso,199.0,0.46296682379034537,window
+pooled,5,top-3 window per family,ridge,199.0,0.46294308389604,window
+pooled,5,top-3 window per family,ols,199.0,0.4627112699342034,window
+pooled,15,all,lasso,285.0,0.4291104625546528,block
+pooled,15,all,ridge,285.0,0.42873952676110216,block
+pooled,15,all,ols,285.0,0.42733358708307756,block
+pooled,15,- price,lasso,178.0,0.40658689933196,block
+pooled,15,- price,ridge,178.0,0.40647365034857796,block
+pooled,15,- price,ols,178.0,0.4060678170526697,block
+pooled,15,- daily,lasso,265.0,0.42705968621119783,block
+pooled,15,- daily,ridge,265.0,0.4267865391404563,block
+pooled,15,- daily,ols,265.0,0.4258345152331784,block
+pooled,15,- calendar,lasso,274.0,0.42543240760619483,block
+pooled,15,- calendar,ridge,274.0,0.42463992742932977,block
+pooled,15,- calendar,ols,274.0,0.42345242128972826,block
+pooled,15,- activity,lasso,249.0,0.42677528442274737,block
+pooled,15,- activity,ridge,249.0,0.4259466453520091,block
+pooled,15,- activity,ols,249.0,0.42535632079018426,block
+pooled,15,- liquidity,lasso,276.0,0.42918115400945367,block
+pooled,15,- liquidity,ridge,276.0,0.4286548863741234,block
+pooled,15,- liquidity,ols,276.0,0.42768271890063747,block
+pooled,15,- cross,lasso,268.0,0.4220127354392681,block
+pooled,15,- cross,ridge,268.0,0.42120041703546285,block
+pooled,15,- cross,ols,268.0,0.42082818613943784,block
+pooled,15,- quote,lasso,233.0,0.42284342418483223,block
+pooled,15,- quote,ridge,233.0,0.42235057388491504,block
+pooled,15,- quote,ols,233.0,0.421709890594795,block
+pooled,15,- orderflow,lasso,252.0,0.42826392273278224,block
+pooled,15,- orderflow,ridge,252.0,0.4279289020297946,block
+pooled,15,- orderflow,ols,252.0,0.4267435846308737,block
+pooled,15,+ price,lasso,107.0,0.39573283021979466,block
+pooled,15,+ price,ridge,107.0,0.3956925630141801,block
+pooled,15,+ price,ols,107.0,0.3955226014880343,block
+pooled,15,+ daily,lasso,127.0,0.4023449893352078,block
+pooled,15,+ daily,ridge,127.0,0.4020414956485524,block
+pooled,15,+ daily,ols,127.0,0.4017191766585404,block
+pooled,15,+ calendar,lasso,138.0,0.4085437968196278,block
+pooled,15,+ calendar,ridge,138.0,0.4085198923948189,block
+pooled,15,+ calendar,ols,138.0,0.408407471852386,block
+pooled,15,+ activity,lasso,174.0,0.4122956486921189,block
+pooled,15,+ activity,ridge,174.0,0.41189896013642524,block
+pooled,15,+ activity,ols,174.0,0.41155501935203453,block
+pooled,15,+ liquidity,lasso,183.0,0.41206082231641494,block
+pooled,15,+ liquidity,ridge,183.0,0.4118179064688231,block
+pooled,15,+ liquidity,ols,183.0,0.4115158243723285,block
+pooled,15,+ cross,lasso,200.0,0.4217118607332324,block
+pooled,15,+ cross,ridge,200.0,0.42129057650000257,block
+pooled,15,+ cross,ols,200.0,0.42069534260055963,block
+pooled,15,+ quote,lasso,252.0,0.42826392273278224,block
+pooled,15,+ quote,ridge,252.0,0.4279289020297946,block
+pooled,15,+ quote,ols,252.0,0.4267435846308737,block
+pooled,15,only logrv_H,lasso,1.0,0.11003232477455949,block
+pooled,15,only logrv_H,ridge,1.0,0.11115619175814917,block
+pooled,15,only logrv_H,ols,1.0,0.11318972779552106,block
+pooled,15,HAR (logrv 5+30+120),lasso,3.0,0.27997226158878064,block
+pooled,15,HAR (logrv 5+30+120),ridge,3.0,0.28154281591821595,block
+pooled,15,HAR (logrv 5+30+120),ols,3.0,0.2814775366018447,block
+pooled,15,trade only,lasso,152.0,0.401138319018425,block
+pooled,15,trade only,ridge,152.0,0.40035405046656936,block
+pooled,15,trade only,ols,152.0,0.4005942693710076,block
+pooled,15,trade + quote + orderflow,lasso,237.0,0.41466589553483424,block
+pooled,15,trade + quote + orderflow,ridge,237.0,0.41425059519554264,block
+pooled,15,trade + quote + orderflow,ols,237.0,0.41391522057119956,block
+pooled,15,only 5,lasso,116.0,0.41806279797762924,window
+pooled,15,only 5,ridge,116.0,0.4177102814992255,window
+pooled,15,only 5,ols,116.0,0.41767886556551237,window
+pooled,15,only 15,lasso,117.0,0.42103976992276926,window
+pooled,15,only 15,ridge,117.0,0.42052513886514487,window
+pooled,15,only 15,ols,117.0,0.42039511882570757,window
+pooled,15,only 30,lasso,117.0,0.4228290093022542,window
+pooled,15,only 30,ridge,117.0,0.42294838318666583,window
+pooled,15,only 30,ols,117.0,0.4221822864887095,window
+pooled,15,only 60,lasso,117.0,0.4215702369842905,window
+pooled,15,only 60,ridge,117.0,0.42123363486062415,window
+pooled,15,only 60,ols,117.0,0.420807063606506,window
+pooled,15,only 120,lasso,115.0,0.4190167659577291,window
+pooled,15,only 120,ridge,115.0,0.4187299919283324,window
+pooled,15,only 120,ols,115.0,0.41874455705210445,window
+pooled,15,5+30,lasso,157.0,0.4261331937068553,window
+pooled,15,5+30,ridge,157.0,0.42601169549569295,window
+pooled,15,5+30,ols,157.0,0.4257097398237646,window
+pooled,15,5+30+120,lasso,196.0,0.4276224124325868,window
+pooled,15,5+30+120,ridge,196.0,0.4276201733201799,window
+pooled,15,5+30+120,ols,196.0,0.4271640320794081,window
+pooled,15,1+5+15+30 (PDF),lasso,205.0,0.4272020996690328,window
+pooled,15,1+5+15+30 (PDF),ridge,205.0,0.42657450783436424,window
+pooled,15,1+5+15+30 (PDF),ols,205.0,0.4264312142491744,window
+pooled,15,all windows,lasso,285.0,0.4291104625546528,window
+pooled,15,all windows,ridge,285.0,0.42873952676110216,window
+pooled,15,all windows,ols,285.0,0.42733358708307756,window
+pooled,15,top-1 window per family,lasso,117.0,0.42221801525525693,window
+pooled,15,top-1 window per family,ridge,117.0,0.42191400169675963,window
+pooled,15,top-1 window per family,ols,117.0,0.42162965681238307,window
+pooled,15,top-2 window per family,lasso,158.0,0.42647453481686204,window
+pooled,15,top-2 window per family,ridge,158.0,0.4259201700056795,window
+pooled,15,top-2 window per family,ols,158.0,0.42558876102556586,window
+pooled,15,top-3 window per family,lasso,199.0,0.42747610106123357,window
+pooled,15,top-3 window per family,ridge,199.0,0.42675830792442127,window
+pooled,15,top-3 window per family,ols,199.0,0.42617381281135613,window
+pooled,30,all,lasso,285.0,0.4575060260549644,block
+pooled,30,all,ridge,285.0,0.45621413199909777,block
+pooled,30,all,ols,285.0,0.4552600745032528,block
+pooled,30,- price,lasso,178.0,0.41934220081818807,block
+pooled,30,- price,ridge,178.0,0.41881057703684477,block
+pooled,30,- price,ols,178.0,0.418448199009926,block
+pooled,30,- daily,lasso,265.0,0.4523529049642746,block
+pooled,30,- daily,ridge,265.0,0.45179372253203764,block
+pooled,30,- daily,ols,265.0,0.4507712983741061,block
+pooled,30,- calendar,lasso,274.0,0.4513489530101312,block
+pooled,30,- calendar,ridge,274.0,0.4497048828336353,block
+pooled,30,- calendar,ols,274.0,0.4477147444008792,block
+pooled,30,- activity,lasso,249.0,0.4534266153733961,block
+pooled,30,- activity,ridge,249.0,0.4526530415705198,block
+pooled,30,- activity,ols,249.0,0.4517599749041389,block
+pooled,30,- liquidity,lasso,276.0,0.4571162559777239,block
+pooled,30,- liquidity,ridge,276.0,0.4563090339858509,block
+pooled,30,- liquidity,ols,276.0,0.45514899788438856,block
+pooled,30,- cross,lasso,268.0,0.4432988182944614,block
+pooled,30,- cross,ridge,268.0,0.44161776187845636,block
+pooled,30,- cross,ols,268.0,0.4416893946869783,block
+pooled,30,- quote,lasso,233.0,0.4484162867419883,block
+pooled,30,- quote,ridge,233.0,0.44737232318534115,block
+pooled,30,- quote,ols,233.0,0.4464423536865869,block
+pooled,30,- orderflow,lasso,252.0,0.45554501665940894,block
+pooled,30,- orderflow,ridge,252.0,0.45427919341646583,block
+pooled,30,- orderflow,ols,252.0,0.4523521410366631,block
+pooled,30,+ price,lasso,107.0,0.4027934674288419,block
+pooled,30,+ price,ridge,107.0,0.40299087351181306,block
+pooled,30,+ price,ols,107.0,0.4020745381796197,block
+pooled,30,+ daily,lasso,127.0,0.416383438995924,block
+pooled,30,+ daily,ridge,127.0,0.41441010449571725,block
+pooled,30,+ daily,ols,127.0,0.415509739870618,block
+pooled,30,+ calendar,lasso,138.0,0.4242741899776171,block
+pooled,30,+ calendar,ridge,138.0,0.4230119606597652,block
+pooled,30,+ calendar,ols,138.0,0.42408761203410383,block
+pooled,30,+ activity,lasso,174.0,0.4290679391324774,block
+pooled,30,+ activity,ridge,174.0,0.42927205052661643,block
+pooled,30,+ activity,ols,174.0,0.42752278431267243,block
+pooled,30,+ liquidity,lasso,183.0,0.42929469466896153,block
+pooled,30,+ liquidity,ridge,183.0,0.42887260644261427,block
+pooled,30,+ liquidity,ols,183.0,0.42750330886180765,block
+pooled,30,+ cross,lasso,200.0,0.4462711906874729,block
+pooled,30,+ cross,ridge,200.0,0.4456529020134221,block
+pooled,30,+ cross,ols,200.0,0.4446082129099693,block
+pooled,30,+ quote,lasso,252.0,0.45554501665940894,block
+pooled,30,+ quote,ridge,252.0,0.45427919341646583,block
+pooled,30,+ quote,ols,252.0,0.4523521410366631,block
+pooled,30,only logrv_H,lasso,1.0,0.16981572603848571,block
+pooled,30,only logrv_H,ridge,1.0,0.17089254575880553,block
+pooled,30,only logrv_H,ols,1.0,0.17126313342501387,block
+pooled,30,HAR (logrv 5+30+120),lasso,3.0,0.2194570939701691,block
+pooled,30,HAR (logrv 5+30+120),ridge,3.0,0.22114968698752335,block
+pooled,30,HAR (logrv 5+30+120),ols,3.0,0.22123294644065938,block
+pooled,30,trade only,lasso,152.0,0.41088367672941284,block
+pooled,30,trade only,ridge,152.0,0.40994807199582883,block
+pooled,30,trade only,ols,152.0,0.41009413656015636,block
+pooled,30,trade + quote + orderflow,lasso,237.0,0.4302875258726502,block
+pooled,30,trade + quote + orderflow,ridge,237.0,0.4303408266404788,block
+pooled,30,trade + quote + orderflow,ols,237.0,0.42942011898580124,block
+pooled,30,only 5,lasso,116.0,0.4388301217941707,window
+pooled,30,only 5,ridge,116.0,0.4384423315951266,window
+pooled,30,only 5,ols,116.0,0.4385702550541216,window
+pooled,30,only 15,lasso,117.0,0.4432432000991201,window
+pooled,30,only 15,ridge,117.0,0.4424543162556098,window
+pooled,30,only 15,ols,117.0,0.4419858482074568,window
+pooled,30,only 30,lasso,117.0,0.44634332938321997,window
+pooled,30,only 30,ridge,117.0,0.44622868055276166,window
+pooled,30,only 30,ols,117.0,0.44529819651455327,window
+pooled,30,only 60,lasso,117.0,0.44436693040262976,window
+pooled,30,only 60,ridge,117.0,0.44395695526740386,window
+pooled,30,only 60,ols,117.0,0.44318174315713355,window
+pooled,30,only 120,lasso,115.0,0.4416366528180461,window
+pooled,30,only 120,ridge,115.0,0.44146013831814646,window
+pooled,30,only 120,ols,115.0,0.44138917613754847,window
+pooled,30,5+30,lasso,157.0,0.4500253475719279,window
+pooled,30,5+30,ridge,157.0,0.45045948182818696,window
+pooled,30,5+30,ols,157.0,0.44965986904143884,window
+pooled,30,5+30+120,lasso,196.0,0.4541023911589708,window
+pooled,30,5+30+120,ridge,196.0,0.45367992883185737,window
+pooled,30,5+30+120,ols,196.0,0.45223018932192816,window
+pooled,30,1+5+15+30 (PDF),lasso,205.0,0.45244882347636195,window
+pooled,30,1+5+15+30 (PDF),ridge,205.0,0.4516956064901432,window
+pooled,30,1+5+15+30 (PDF),ols,205.0,0.4518178330369482,window
+pooled,30,all windows,lasso,285.0,0.4575060260549644,window
+pooled,30,all windows,ridge,285.0,0.45621413199909777,window
+pooled,30,all windows,ols,285.0,0.4552600745032528,window
+pooled,30,top-1 window per family,lasso,117.0,0.44606931061027133,window
+pooled,30,top-1 window per family,ridge,117.0,0.4454884018659073,window
+pooled,30,top-1 window per family,ols,117.0,0.44495355421664584,window
+pooled,30,top-2 window per family,lasso,158.0,0.45360814333252686,window
+pooled,30,top-2 window per family,ridge,158.0,0.4520161998199741,window
+pooled,30,top-2 window per family,ols,158.0,0.45215006198960184,window
+pooled,30,top-3 window per family,lasso,199.0,0.45455279221313283,window
+pooled,30,top-3 window per family,ridge,199.0,0.4531747975530649,window
+pooled,30,top-3 window per family,ols,199.0,0.4523220136836089,window
+pooled+id,5,all,lasso,301.0,0.46330876020562184,block
+pooled+id,5,all,ridge,301.0,0.46326233407077877,block
+pooled+id,5,all,ols,301.0,0.46257176962211843,block
+pooled+id,5,- price,lasso,194.0,0.4565153518374745,block
+pooled+id,5,- price,ridge,194.0,0.45639004978362363,block
+pooled+id,5,- price,ols,194.0,0.45505270182349444,block
+pooled+id,5,- daily,lasso,281.0,0.4626893840928893,block
+pooled+id,5,- daily,ridge,281.0,0.4625205908394847,block
+pooled+id,5,- daily,ols,281.0,0.46192042464848637,block
+pooled+id,5,- calendar,lasso,290.0,0.4624301071645679,block
+pooled+id,5,- calendar,ridge,290.0,0.4624603263958773,block
+pooled+id,5,- calendar,ols,290.0,0.461634043340419,block
+pooled+id,5,- activity,lasso,265.0,0.4613113244271785,block
+pooled+id,5,- activity,ridge,265.0,0.46095267853270816,block
+pooled+id,5,- activity,ols,265.0,0.46024527683680705,block
+pooled+id,5,- liquidity,lasso,292.0,0.463330953430627,block
+pooled+id,5,- liquidity,ridge,292.0,0.46329060952221646,block
+pooled+id,5,- liquidity,ols,292.0,0.4626894716113026,block
+pooled+id,5,- cross,lasso,284.0,0.4607270738217727,block
+pooled+id,5,- cross,ridge,284.0,0.46064533531601604,block
+pooled+id,5,- cross,ols,284.0,0.4600003112008727,block
+pooled+id,5,- quote,lasso,249.0,0.4612505179175105,block
+pooled+id,5,- quote,ridge,249.0,0.46039574669400896,block
+pooled+id,5,- quote,ols,249.0,0.460814375578686,block
+pooled+id,5,- orderflow,lasso,268.0,0.4631264338548874,block
+pooled+id,5,- orderflow,ridge,268.0,0.4631568924553624,block
+pooled+id,5,- orderflow,ols,268.0,0.46244243590414635,block
+pooled+id,5,+ price,lasso,123.0,0.45141351911464633,block
+pooled+id,5,+ price,ridge,123.0,0.4511585386343503,block
+pooled+id,5,+ price,ols,123.0,0.45096914199183846,block
+pooled+id,5,+ daily,lasso,143.0,0.45311028449818347,block
+pooled+id,5,+ daily,ridge,143.0,0.45314216903668014,block
+pooled+id,5,+ daily,ols,143.0,0.4530685565964271,block
+pooled+id,5,+ calendar,lasso,154.0,0.4556256774867198,block
+pooled+id,5,+ calendar,ridge,154.0,0.45545756285593053,block
+pooled+id,5,+ calendar,ols,154.0,0.4554604180699855,block
+pooled+id,5,+ activity,lasso,190.0,0.4581680243966967,block
+pooled+id,5,+ activity,ridge,190.0,0.45825287944929416,block
+pooled+id,5,+ activity,ols,190.0,0.45803795918157386,block
+pooled+id,5,+ liquidity,lasso,199.0,0.45845974275888257,block
+pooled+id,5,+ liquidity,ridge,199.0,0.45828511248022186,block
+pooled+id,5,+ liquidity,ols,199.0,0.4581652360806342,block
+pooled+id,5,+ cross,lasso,216.0,0.46102681970244797,block
+pooled+id,5,+ cross,ridge,216.0,0.46006996018934987,block
+pooled+id,5,+ cross,ols,216.0,0.46066477452109833,block
+pooled+id,5,+ quote,lasso,268.0,0.4631264338548874,block
+pooled+id,5,+ quote,ridge,268.0,0.4631568924553624,block
+pooled+id,5,+ quote,ols,268.0,0.46244243590414635,block
+pooled+id,5,only logrv_H,lasso,17.0,0.21200150126671136,block
+pooled+id,5,only logrv_H,ridge,17.0,0.21025828921947387,block
+pooled+id,5,only logrv_H,ols,17.0,0.21199092416634469,block
+pooled+id,5,HAR (logrv 5+30+120),lasso,19.0,0.411422951826415,block
+pooled+id,5,HAR (logrv 5+30+120),ridge,19.0,0.41134730340608494,block
+pooled+id,5,HAR (logrv 5+30+120),ols,19.0,0.41152152490016103,block
+pooled+id,5,trade only,lasso,168.0,0.45577463335183444,block
+pooled+id,5,trade only,ridge,168.0,0.4556643116944209,block
+pooled+id,5,trade only,ols,168.0,0.45559779119961485,block
+pooled+id,5,trade + quote + orderflow,lasso,253.0,0.4587868085888763,block
+pooled+id,5,trade + quote + orderflow,ridge,253.0,0.45859131310218704,block
+pooled+id,5,trade + quote + orderflow,ols,253.0,0.4580303657507543,block
+pooled+id,5,only 5,lasso,132.0,0.45952136586451575,window
+pooled+id,5,only 5,ridge,132.0,0.459416412226178,window
+pooled+id,5,only 5,ols,132.0,0.45943656054407134,window
+pooled+id,5,only 15,lasso,133.0,0.4608340564224126,window
+pooled+id,5,only 15,ridge,133.0,0.4608039725286045,window
+pooled+id,5,only 15,ols,133.0,0.46054285942192896,window
+pooled+id,5,only 30,lasso,133.0,0.4613470466227293,window
+pooled+id,5,only 30,ridge,133.0,0.4613914523650344,window
+pooled+id,5,only 30,ols,133.0,0.46122506033167754,window
+pooled+id,5,only 60,lasso,133.0,0.46005545544198667,window
+pooled+id,5,only 60,ridge,133.0,0.460015958295259,window
+pooled+id,5,only 60,ols,133.0,0.459842366187064,window
+pooled+id,5,only 120,lasso,131.0,0.4588821798573748,window
+pooled+id,5,only 120,ridge,131.0,0.4586677357808112,window
+pooled+id,5,only 120,ols,131.0,0.4586817975483619,window
+pooled+id,5,5+30,lasso,173.0,0.46274936806906297,window
+pooled+id,5,5+30,ridge,173.0,0.46276812615169594,window
+pooled+id,5,5+30,ols,173.0,0.46257908817223115,window
+pooled+id,5,5+30+120,lasso,212.0,0.4627951460587004,window
+pooled+id,5,5+30+120,ridge,212.0,0.4628205558194126,window
+pooled+id,5,5+30+120,ols,212.0,0.4624716239730855,window
+pooled+id,5,1+5+15+30 (PDF),lasso,221.0,0.4630024190488,window
+pooled+id,5,1+5+15+30 (PDF),ridge,221.0,0.46285067541353053,window
+pooled+id,5,1+5+15+30 (PDF),ols,221.0,0.4628266287956754,window
+pooled+id,5,all windows,lasso,301.0,0.46330876020562184,window
+pooled+id,5,all windows,ridge,301.0,0.46326233407077877,window
+pooled+id,5,all windows,ols,301.0,0.46257176962211843,window
+pooled+id,5,top-1 window per family,lasso,133.0,0.4606461338424963,window
+pooled+id,5,top-1 window per family,ridge,133.0,0.46093333255572866,window
+pooled+id,5,top-1 window per family,ols,133.0,0.4609062529143163,window
+pooled+id,5,top-2 window per family,lasso,174.0,0.46231075197405047,window
+pooled+id,5,top-2 window per family,ridge,174.0,0.4622642433008032,window
+pooled+id,5,top-2 window per family,ols,174.0,0.46214965606300606,window
+pooled+id,5,top-3 window per family,lasso,215.0,0.46287148258133226,window
+pooled+id,5,top-3 window per family,ridge,215.0,0.4628207691133227,window
+pooled+id,5,top-3 window per family,ols,215.0,0.46244614530813777,window
+pooled+id,15,all,lasso,301.0,0.4294294633651593,block
+pooled+id,15,all,ridge,301.0,0.4281082003207324,block
+pooled+id,15,all,ols,301.0,0.42782111619391583,block
+pooled+id,15,- price,lasso,194.0,0.4097294336500913,block
+pooled+id,15,- price,ridge,194.0,0.4113698872275243,block
+pooled+id,15,- price,ols,194.0,0.4087768785619442,block
+pooled+id,15,- daily,lasso,281.0,0.4276558680007848,block
+pooled+id,15,- daily,ridge,281.0,0.4267730453793822,block
+pooled+id,15,- daily,ols,281.0,0.4258710596671499,block
+pooled+id,15,- calendar,lasso,290.0,0.426987298123221,block
+pooled+id,15,- calendar,ridge,290.0,0.42580505030866544,block
+pooled+id,15,- calendar,ols,290.0,0.4240466042182034,block
+pooled+id,15,- activity,lasso,265.0,0.42679888290536994,block
+pooled+id,15,- activity,ridge,265.0,0.4253787091946881,block
+pooled+id,15,- activity,ols,265.0,0.42540610371198806,block
+pooled+id,15,- liquidity,lasso,292.0,0.42926040971244617,block
+pooled+id,15,- liquidity,ridge,292.0,0.42754887076748127,block
+pooled+id,15,- liquidity,ols,292.0,0.4276272007879809,block
+pooled+id,15,- cross,lasso,284.0,0.42137677027465936,block
+pooled+id,15,- cross,ridge,284.0,0.4206470138051589,block
+pooled+id,15,- cross,ols,284.0,0.4200867032800364,block
+pooled+id,15,- quote,lasso,249.0,0.4208007101100423,block
+pooled+id,15,- quote,ridge,249.0,0.4203281859857554,block
+pooled+id,15,- quote,ols,249.0,0.4187580775757145,block
+pooled+id,15,- orderflow,lasso,268.0,0.4286273180736617,block
+pooled+id,15,- orderflow,ridge,268.0,0.4275384525658622,block
+pooled+id,15,- orderflow,ols,268.0,0.4268313509029993,block
+pooled+id,15,+ price,lasso,123.0,0.39717367045539553,block
+pooled+id,15,+ price,ridge,123.0,0.39640793115248396,block
+pooled+id,15,+ price,ols,123.0,0.3961557260756837,block
+pooled+id,15,+ daily,lasso,143.0,0.4021903870821668,block
+pooled+id,15,+ daily,ridge,143.0,0.4004737078831978,block
+pooled+id,15,+ daily,ols,143.0,0.40069209202553635,block
+pooled+id,15,+ calendar,lasso,154.0,0.4060564457527154,block
+pooled+id,15,+ calendar,ridge,154.0,0.4044518113472164,block
+pooled+id,15,+ calendar,ols,154.0,0.40581897215428575,block
+pooled+id,15,+ activity,lasso,190.0,0.4092006070658619,block
+pooled+id,15,+ activity,ridge,190.0,0.40860221678682174,block
+pooled+id,15,+ activity,ols,190.0,0.4080686410248502,block
+pooled+id,15,+ liquidity,lasso,199.0,0.4101889870781079,block
+pooled+id,15,+ liquidity,ridge,199.0,0.40952098875011633,block
+pooled+id,15,+ liquidity,ols,199.0,0.40890904223869184,block
+pooled+id,15,+ cross,lasso,216.0,0.41959923478147965,block
+pooled+id,15,+ cross,ridge,216.0,0.4195504122672574,block
+pooled+id,15,+ cross,ols,216.0,0.41775058599123427,block
+pooled+id,15,+ quote,lasso,268.0,0.4286273180736617,block
+pooled+id,15,+ quote,ridge,268.0,0.4275384525658622,block
+pooled+id,15,+ quote,ols,268.0,0.4268313509029993,block
+pooled+id,15,only logrv_H,lasso,17.0,0.16785106087097068,block
+pooled+id,15,only logrv_H,ridge,17.0,0.16440025323012997,block
+pooled+id,15,only logrv_H,ols,17.0,0.1678697894600295,block
+pooled+id,15,HAR (logrv 5+30+120),lasso,19.0,0.2896197620963453,block
+pooled+id,15,HAR (logrv 5+30+120),ridge,19.0,0.2895659540109906,block
+pooled+id,15,HAR (logrv 5+30+120),ols,19.0,0.2898150390246028,block
+pooled+id,15,trade only,lasso,168.0,0.4018751398829118,block
+pooled+id,15,trade only,ridge,168.0,0.4014860880216582,block
+pooled+id,15,trade only,ols,168.0,0.4013742718061659,block
+pooled+id,15,trade + quote + orderflow,lasso,253.0,0.41459411981256156,block
+pooled+id,15,trade + quote + orderflow,ridge,253.0,0.41400875748815147,block
+pooled+id,15,trade + quote + orderflow,ols,253.0,0.4135022742622191,block
+pooled+id,15,only 5,lasso,132.0,0.41956133163476006,window
+pooled+id,15,only 5,ridge,132.0,0.4182914885620369,window
+pooled+id,15,only 5,ols,132.0,0.4189268289582109,window
+pooled+id,15,only 15,lasso,133.0,0.42228039821392915,window
+pooled+id,15,only 15,ridge,133.0,0.4209963157404375,window
+pooled+id,15,only 15,ols,133.0,0.42105945456846017,window
+pooled+id,15,only 30,lasso,133.0,0.4241692328397807,window
+pooled+id,15,only 30,ridge,133.0,0.42313174884965576,window
+pooled+id,15,only 30,ols,133.0,0.422434647698132,window
+pooled+id,15,only 60,lasso,133.0,0.42153737349200626,window
+pooled+id,15,only 60,ridge,133.0,0.42071313969953017,window
+pooled+id,15,only 60,ols,133.0,0.42062965141614905,window
+pooled+id,15,only 120,lasso,131.0,0.4182456523573722,window
+pooled+id,15,only 120,ridge,131.0,0.41803563242716135,window
+pooled+id,15,only 120,ols,131.0,0.41773238093770915,window
+pooled+id,15,5+30,lasso,173.0,0.42701683115345224,window
+pooled+id,15,5+30,ridge,173.0,0.4259026907719725,window
+pooled+id,15,5+30,ols,173.0,0.42605599989261433,window
+pooled+id,15,5+30+120,lasso,212.0,0.4279241481677466,window
+pooled+id,15,5+30+120,ridge,212.0,0.4269591421406841,window
+pooled+id,15,5+30+120,ols,212.0,0.4260341568749655,window
+pooled+id,15,1+5+15+30 (PDF),lasso,221.0,0.4278679290585974,window
+pooled+id,15,1+5+15+30 (PDF),ridge,221.0,0.4262499013119301,window
+pooled+id,15,1+5+15+30 (PDF),ols,221.0,0.4268158652796872,window
+pooled+id,15,all windows,lasso,301.0,0.4294294633651593,window
+pooled+id,15,all windows,ridge,301.0,0.4281082003207324,window
+pooled+id,15,all windows,ols,301.0,0.42782111619391583,window
+pooled+id,15,top-1 window per family,lasso,133.0,0.42313586344358256,window
+pooled+id,15,top-1 window per family,ridge,133.0,0.4209846366567348,window
+pooled+id,15,top-1 window per family,ols,133.0,0.42245679374707634,window
+pooled+id,15,top-2 window per family,lasso,174.0,0.42632251156122347,window
+pooled+id,15,top-2 window per family,ridge,174.0,0.4243511316976878,window
+pooled+id,15,top-2 window per family,ols,174.0,0.4252235069691752,window
+pooled+id,15,top-3 window per family,lasso,215.0,0.4274049030168703,window
+pooled+id,15,top-3 window per family,ridge,215.0,0.4253555226587249,window
+pooled+id,15,top-3 window per family,ols,215.0,0.4258806192645552,window
+pooled+id,30,all,lasso,301.0,0.45639552695409324,block
+pooled+id,30,all,ridge,301.0,0.45559372677859755,block
+pooled+id,30,all,ols,301.0,0.4551065425677836,block
+pooled+id,30,- price,lasso,194.0,0.4279601450497439,block
+pooled+id,30,- price,ridge,194.0,0.42895213233906626,block
+pooled+id,30,- price,ols,194.0,0.42640285785526055,block
+pooled+id,30,- daily,lasso,281.0,0.45347157645358105,block
+pooled+id,30,- daily,ridge,281.0,0.4511500036728948,block
+pooled+id,30,- daily,ols,281.0,0.45091917636857726,block
+pooled+id,30,- calendar,lasso,290.0,0.45364570584139663,block
+pooled+id,30,- calendar,ridge,290.0,0.45262616843707004,block
+pooled+id,30,- calendar,ols,290.0,0.4524586689234875,block
+pooled+id,30,- activity,lasso,265.0,0.45450237541936855,block
+pooled+id,30,- activity,ridge,265.0,0.45209537504672703,block
+pooled+id,30,- activity,ols,265.0,0.45364512774687615,block
+pooled+id,30,- liquidity,lasso,292.0,0.45680650408738754,block
+pooled+id,30,- liquidity,ridge,292.0,0.45475269726668777,block
+pooled+id,30,- liquidity,ols,292.0,0.45534910264503226,block
+pooled+id,30,- cross,lasso,284.0,0.4412328499100384,block
+pooled+id,30,- cross,ridge,284.0,0.4387598938851085,block
+pooled+id,30,- cross,ols,284.0,0.440337844942447,block
+pooled+id,30,- quote,lasso,249.0,0.44579496669935426,block
+pooled+id,30,- quote,ridge,249.0,0.44482585120961593,block
+pooled+id,30,- quote,ols,249.0,0.4444048346104663,block
+pooled+id,30,- orderflow,lasso,268.0,0.45480790648692304,block
+pooled+id,30,- orderflow,ridge,268.0,0.45393747278030183,block
+pooled+id,30,- orderflow,ols,268.0,0.45369737093913753,block
+pooled+id,30,+ price,lasso,123.0,0.4067009803192786,block
+pooled+id,30,+ price,ridge,123.0,0.4056037172154917,block
+pooled+id,30,+ price,ols,123.0,0.4051152240880792,block
+pooled+id,30,+ daily,lasso,143.0,0.4154867627746084,block
+pooled+id,30,+ daily,ridge,143.0,0.4135611057658748,block
+pooled+id,30,+ daily,ols,143.0,0.4157567142774341,block
+pooled+id,30,+ calendar,lasso,154.0,0.420420379633743,block
+pooled+id,30,+ calendar,ridge,154.0,0.4174427121221703,block
+pooled+id,30,+ calendar,ols,154.0,0.41933546976191716,block
+pooled+id,30,+ activity,lasso,190.0,0.42454932515471455,block
+pooled+id,30,+ activity,ridge,190.0,0.42207822060535305,block
+pooled+id,30,+ activity,ols,190.0,0.4226812512775969,block
+pooled+id,30,+ liquidity,lasso,199.0,0.4253120684824454,block
+pooled+id,30,+ liquidity,ridge,199.0,0.4238197274127109,block
+pooled+id,30,+ liquidity,ols,199.0,0.4244284466852042,block
+pooled+id,30,+ cross,lasso,216.0,0.4445173353134302,block
+pooled+id,30,+ cross,ridge,216.0,0.4437255758394467,block
+pooled+id,30,+ cross,ols,216.0,0.44271000122800863,block
+pooled+id,30,+ quote,lasso,268.0,0.45480790648692304,block
+pooled+id,30,+ quote,ridge,268.0,0.45393747278030183,block
+pooled+id,30,+ quote,ols,268.0,0.45369737093913753,block
+pooled+id,30,only logrv_H,lasso,17.0,0.2165377337501233,block
+pooled+id,30,only logrv_H,ridge,17.0,0.20976946721717182,block
+pooled+id,30,only logrv_H,ols,17.0,0.2160669505203644,block
+pooled+id,30,HAR (logrv 5+30+120),lasso,19.0,0.24136590522320867,block
+pooled+id,30,HAR (logrv 5+30+120),ridge,19.0,0.24109585170922887,block
+pooled+id,30,HAR (logrv 5+30+120),ols,19.0,0.24133276259871095,block
+pooled+id,30,trade only,lasso,168.0,0.4116475714589478,block
+pooled+id,30,trade only,ridge,168.0,0.4114431754380855,block
+pooled+id,30,trade only,ols,168.0,0.41118572391196506,block
+pooled+id,30,trade + quote + orderflow,lasso,253.0,0.4298473892584367,block
+pooled+id,30,trade + quote + orderflow,ridge,253.0,0.42848879894229297,block
+pooled+id,30,trade + quote + orderflow,ols,253.0,0.4291281423305612,block
+pooled+id,30,only 5,lasso,132.0,0.44246622201523167,window
+pooled+id,30,only 5,ridge,132.0,0.4399548904594587,window
+pooled+id,30,only 5,ols,132.0,0.44114451780191977,window
+pooled+id,30,only 15,lasso,133.0,0.44526835629375083,window
+pooled+id,30,only 15,ridge,133.0,0.44419804299641485,window
+pooled+id,30,only 15,ols,133.0,0.4448286019551291,window
+pooled+id,30,only 30,lasso,133.0,0.44777944679293225,window
+pooled+id,30,only 30,ridge,133.0,0.44332704189573346,window
+pooled+id,30,only 30,ols,133.0,0.4458928423548164,window
+pooled+id,30,only 60,lasso,133.0,0.44368726517844204,window
+pooled+id,30,only 60,ridge,133.0,0.4410950646417846,window
+pooled+id,30,only 60,ols,133.0,0.44416673560139774,window
+pooled+id,30,only 120,lasso,131.0,0.44156779121603085,window
+pooled+id,30,only 120,ridge,131.0,0.44085044807910523,window
+pooled+id,30,only 120,ols,131.0,0.44115335818505697,window
+pooled+id,30,5+30,lasso,173.0,0.4518421164512557,window
+pooled+id,30,5+30,ridge,173.0,0.44781890230755383,window
+pooled+id,30,5+30,ols,173.0,0.45062538683871045,window
+pooled+id,30,5+30+120,lasso,212.0,0.4543363251883462,window
+pooled+id,30,5+30+120,ridge,212.0,0.4513580273071408,window
+pooled+id,30,5+30+120,ols,212.0,0.45287997698056826,window
+pooled+id,30,1+5+15+30 (PDF),lasso,221.0,0.4537725200690075,window
+pooled+id,30,1+5+15+30 (PDF),ridge,221.0,0.45041624176055695,window
+pooled+id,30,1+5+15+30 (PDF),ols,221.0,0.4530453253315635,window
+pooled+id,30,all windows,lasso,301.0,0.45639552695409324,window
+pooled+id,30,all windows,ridge,301.0,0.45559372677859755,window
+pooled+id,30,all windows,ols,301.0,0.4551065425677836,window
+pooled+id,30,top-1 window per family,lasso,133.0,0.4485321672978271,window
+pooled+id,30,top-1 window per family,ridge,133.0,0.4455036659594048,window
+pooled+id,30,top-1 window per family,ols,133.0,0.4476354285918579,window
+pooled+id,30,top-2 window per family,lasso,174.0,0.4519185665674169,window
+pooled+id,30,top-2 window per family,ridge,174.0,0.4490144570169805,window
+pooled+id,30,top-2 window per family,ols,174.0,0.4508160438446006,window
+pooled+id,30,top-3 window per family,lasso,215.0,0.4539683613657941,window
+pooled+id,30,top-3 window per family,ridge,215.0,0.4517460158253015,window
+pooled+id,30,top-3 window per family,ols,215.0,0.45285495309037793,window
+pooled+id+norm,5,all,lasso,301.0,0.4558496751023251,block
+pooled+id+norm,5,all,ridge,301.0,0.45570245335416903,block
+pooled+id+norm,5,all,ols,301.0,0.45540467777104343,block
+pooled+id+norm,5,- price,lasso,194.0,0.4490772108617914,block
+pooled+id+norm,5,- price,ridge,194.0,0.4490641684732246,block
+pooled+id+norm,5,- price,ols,194.0,0.44893615763830985,block
+pooled+id+norm,5,- daily,lasso,281.0,0.45470352660899205,block
+pooled+id+norm,5,- daily,ridge,281.0,0.45492545984182553,block
+pooled+id+norm,5,- daily,ols,281.0,0.4542985780215659,block
+pooled+id+norm,5,- calendar,lasso,290.0,0.451767383854602,block
+pooled+id+norm,5,- calendar,ridge,290.0,0.4518960967603549,block
+pooled+id+norm,5,- calendar,ols,290.0,0.4513492208871055,block
+pooled+id+norm,5,- activity,lasso,265.0,0.45421615169100793,block
+pooled+id+norm,5,- activity,ridge,265.0,0.45380966653123145,block
+pooled+id+norm,5,- activity,ols,265.0,0.45419555517784793,block
+pooled+id+norm,5,- liquidity,lasso,292.0,0.45597057703315746,block
+pooled+id+norm,5,- liquidity,ridge,292.0,0.45553510763802674,block
+pooled+id+norm,5,- liquidity,ols,292.0,0.455990564152288,block
+pooled+id+norm,5,- cross,lasso,284.0,0.4536707529267,block
+pooled+id+norm,5,- cross,ridge,284.0,0.4534717839316167,block
+pooled+id+norm,5,- cross,ols,284.0,0.4529721428936022,block
+pooled+id+norm,5,- quote,lasso,249.0,0.45392145629421765,block
+pooled+id+norm,5,- quote,ridge,249.0,0.4538833940247493,block
+pooled+id+norm,5,- quote,ols,249.0,0.4537780838670217,block
+pooled+id+norm,5,- orderflow,lasso,268.0,0.4555323778808126,block
+pooled+id+norm,5,- orderflow,ridge,268.0,0.4554706671576403,block
+pooled+id+norm,5,- orderflow,ols,268.0,0.45527440177388767,block
+pooled+id+norm,5,+ price,lasso,123.0,0.4498464391707877,block
+pooled+id+norm,5,+ price,ridge,123.0,0.449722671369731,block
+pooled+id+norm,5,+ price,ols,123.0,0.44997330180518336,block
+pooled+id+norm,5,+ daily,lasso,143.0,0.45061121535494864,block
+pooled+id+norm,5,+ daily,ridge,143.0,0.4502801249109869,block
+pooled+id+norm,5,+ daily,ols,143.0,0.4503866519054911,block
+pooled+id+norm,5,+ calendar,lasso,154.0,0.44942317137353427,block
+pooled+id+norm,5,+ calendar,ridge,154.0,0.44902536108262203,block
+pooled+id+norm,5,+ calendar,ols,154.0,0.44899028850191114,block
+pooled+id+norm,5,+ activity,lasso,190.0,0.4497577849438499,block
+pooled+id+norm,5,+ activity,ridge,190.0,0.45102444575063017,block
+pooled+id+norm,5,+ activity,ols,190.0,0.45008935279496265,block
+pooled+id+norm,5,+ liquidity,lasso,199.0,0.45156019718994345,block
+pooled+id+norm,5,+ liquidity,ridge,199.0,0.45121430475735025,block
+pooled+id+norm,5,+ liquidity,ols,199.0,0.4513857055750574,block
+pooled+id+norm,5,+ cross,lasso,216.0,0.4539244181461498,block
+pooled+id+norm,5,+ cross,ridge,216.0,0.4537324417700894,block
+pooled+id+norm,5,+ cross,ols,216.0,0.4539648490794578,block
+pooled+id+norm,5,+ quote,lasso,268.0,0.4555323778808126,block
+pooled+id+norm,5,+ quote,ridge,268.0,0.4554706671576403,block
+pooled+id+norm,5,+ quote,ols,268.0,0.45527440177388767,block
+pooled+id+norm,5,only logrv_H,lasso,17.0,0.32888530025589713,block
+pooled+id+norm,5,only logrv_H,ridge,17.0,0.32864120286283727,block
+pooled+id+norm,5,only logrv_H,ols,17.0,0.3288880845177057,block
+pooled+id+norm,5,HAR (logrv 5+30+120),lasso,19.0,0.4105304799270947,block
+pooled+id+norm,5,HAR (logrv 5+30+120),ridge,19.0,0.4103162242618308,block
+pooled+id+norm,5,HAR (logrv 5+30+120),ols,19.0,0.41055638246560455,block
+pooled+id+norm,5,trade only,lasso,168.0,0.45255977755115495,block
+pooled+id+norm,5,trade only,ridge,168.0,0.45253960851311337,block
+pooled+id+norm,5,trade only,ols,168.0,0.4525860267176073,block
+pooled+id+norm,5,trade + quote + orderflow,lasso,253.0,0.45535291719357374,block
+pooled+id+norm,5,trade + quote + orderflow,ridge,253.0,0.4553174504536953,block
+pooled+id+norm,5,trade + quote + orderflow,ols,253.0,0.45501069660878446,block
+pooled+id+norm,5,only 5,lasso,132.0,0.44934310018906465,window
+pooled+id+norm,5,only 5,ridge,132.0,0.4489854384531491,window
+pooled+id+norm,5,only 5,ols,132.0,0.44940833728443996,window
+pooled+id+norm,5,only 15,lasso,133.0,0.45110039305921723,window
+pooled+id+norm,5,only 15,ridge,133.0,0.4512542733992797,window
+pooled+id+norm,5,only 15,ols,133.0,0.45097795819451936,window
+pooled+id+norm,5,only 30,lasso,133.0,0.45299947096308213,window
+pooled+id+norm,5,only 30,ridge,133.0,0.4528514398083092,window
+pooled+id+norm,5,only 30,ols,133.0,0.45300782737871703,window
+pooled+id+norm,5,only 60,lasso,133.0,0.4513755515822018,window
+pooled+id+norm,5,only 60,ridge,133.0,0.4511618980584913,window
+pooled+id+norm,5,only 60,ols,133.0,0.45093957981709665,window
+pooled+id+norm,5,only 120,lasso,131.0,0.44939958173997563,window
+pooled+id+norm,5,only 120,ridge,131.0,0.4494445688243466,window
+pooled+id+norm,5,only 120,ols,131.0,0.4489374165444272,window
+pooled+id+norm,5,5+30,lasso,173.0,0.45477703416051796,window
+pooled+id+norm,5,5+30,ridge,173.0,0.4550605743740983,window
+pooled+id+norm,5,5+30,ols,173.0,0.45475176207888,window
+pooled+id+norm,5,5+30+120,lasso,212.0,0.4554509408462327,window
+pooled+id+norm,5,5+30+120,ridge,212.0,0.45523575678678796,window
+pooled+id+norm,5,5+30+120,ols,212.0,0.4554324553611633,window
+pooled+id+norm,5,1+5+15+30 (PDF),lasso,221.0,0.45474052377375584,window
+pooled+id+norm,5,1+5+15+30 (PDF),ridge,221.0,0.4546777582644168,window
+pooled+id+norm,5,1+5+15+30 (PDF),ols,221.0,0.45455581032035575,window
+pooled+id+norm,5,all windows,lasso,301.0,0.4558496751023251,window
+pooled+id+norm,5,all windows,ridge,301.0,0.45570245335416903,window
+pooled+id+norm,5,all windows,ols,301.0,0.45540467777104343,window
+pooled+id+norm,5,top-1 window per family,lasso,133.0,0.4524962259680755,window
+pooled+id+norm,5,top-1 window per family,ridge,133.0,0.4524567310975175,window
+pooled+id+norm,5,top-1 window per family,ols,133.0,0.4524147564152112,window
+pooled+id+norm,5,top-2 window per family,lasso,174.0,0.45371812163613257,window
+pooled+id+norm,5,top-2 window per family,ridge,174.0,0.45360890887114036,window
+pooled+id+norm,5,top-2 window per family,ols,174.0,0.4532923788238846,window
+pooled+id+norm,5,top-3 window per family,lasso,215.0,0.4546864502360719,window
+pooled+id+norm,5,top-3 window per family,ridge,215.0,0.45433271925491103,window
+pooled+id+norm,5,top-3 window per family,ols,215.0,0.45442030416002466,window
+pooled+id+norm,15,all,lasso,301.0,0.41160997328463333,block
+pooled+id+norm,15,all,ridge,301.0,0.4121980049846208,block
+pooled+id+norm,15,all,ols,301.0,0.409165261711264,block
+pooled+id+norm,15,- price,lasso,194.0,0.39427405717429287,block
+pooled+id+norm,15,- price,ridge,194.0,0.3961933086589876,block
+pooled+id+norm,15,- price,ols,194.0,0.39433884232440075,block
+pooled+id+norm,15,- daily,lasso,281.0,0.40822938230394157,block
+pooled+id+norm,15,- daily,ridge,281.0,0.40802071143843366,block
+pooled+id+norm,15,- daily,ols,281.0,0.4058565377542739,block
+pooled+id+norm,15,- calendar,lasso,290.0,0.4005878163424037,block
+pooled+id+norm,15,- calendar,ridge,290.0,0.4049640800259332,block
+pooled+id+norm,15,- calendar,ols,290.0,0.39913254259984554,block
+pooled+id+norm,15,- activity,lasso,265.0,0.40954799227966054,block
+pooled+id+norm,15,- activity,ridge,265.0,0.41012199055879006,block
+pooled+id+norm,15,- activity,ols,265.0,0.4081339521284053,block
+pooled+id+norm,15,- liquidity,lasso,292.0,0.4116489129074158,block
+pooled+id+norm,15,- liquidity,ridge,292.0,0.41199063720214457,block
+pooled+id+norm,15,- liquidity,ols,292.0,0.4095522996672276,block
+pooled+id+norm,15,- cross,lasso,284.0,0.3984822380822246,block
+pooled+id+norm,15,- cross,ridge,284.0,0.40324332038959365,block
+pooled+id+norm,15,- cross,ols,284.0,0.40190357711729785,block
+pooled+id+norm,15,- quote,lasso,249.0,0.40426917178959787,block
+pooled+id+norm,15,- quote,ridge,249.0,0.4053605969265176,block
+pooled+id+norm,15,- quote,ols,249.0,0.4024342290992947,block
+pooled+id+norm,15,- orderflow,lasso,268.0,0.4107966861521358,block
+pooled+id+norm,15,- orderflow,ridge,268.0,0.4115845423073533,block
+pooled+id+norm,15,- orderflow,ols,268.0,0.40874047541271397,block
+pooled+id+norm,15,+ price,lasso,123.0,0.3920919039415569,block
+pooled+id+norm,15,+ price,ridge,123.0,0.39248519663606996,block
+pooled+id+norm,15,+ price,ols,123.0,0.39148430367003195,block
+pooled+id+norm,15,+ daily,lasso,143.0,0.3954343103623865,block
+pooled+id+norm,15,+ daily,ridge,143.0,0.39371963404250043,block
+pooled+id+norm,15,+ daily,ols,143.0,0.3938377206710615,block
+pooled+id+norm,15,+ calendar,lasso,154.0,0.38564714137940836,block
+pooled+id+norm,15,+ calendar,ridge,154.0,0.39191634872975745,block
+pooled+id+norm,15,+ calendar,ols,154.0,0.3906654817549424,block
+pooled+id+norm,15,+ activity,lasso,190.0,0.3872883582334219,block
+pooled+id+norm,15,+ activity,ridge,190.0,0.39083956727843827,block
+pooled+id+norm,15,+ activity,ols,190.0,0.39227894418942766,block
+pooled+id+norm,15,+ liquidity,lasso,199.0,0.38824832776659357,block
+pooled+id+norm,15,+ liquidity,ridge,199.0,0.3931057236369021,block
+pooled+id+norm,15,+ liquidity,ols,199.0,0.393304504420965,block
+pooled+id+norm,15,+ cross,lasso,216.0,0.4032227307865769,block
+pooled+id+norm,15,+ cross,ridge,216.0,0.40463450793419453,block
+pooled+id+norm,15,+ cross,ols,216.0,0.40175447002607867,block
+pooled+id+norm,15,+ quote,lasso,268.0,0.4107966861521358,block
+pooled+id+norm,15,+ quote,ridge,268.0,0.4115845423073533,block
+pooled+id+norm,15,+ quote,ols,268.0,0.40874047541271397,block
+pooled+id+norm,15,only logrv_H,lasso,17.0,0.2303270557680942,block
+pooled+id+norm,15,only logrv_H,ridge,17.0,0.23262692866684165,block
+pooled+id+norm,15,only logrv_H,ols,17.0,0.23096873148367314,block
+pooled+id+norm,15,HAR (logrv 5+30+120),lasso,19.0,0.2902979577770042,block
+pooled+id+norm,15,HAR (logrv 5+30+120),ridge,19.0,0.2887861251775774,block
+pooled+id+norm,15,HAR (logrv 5+30+120),ols,19.0,0.29089532146848773,block
+pooled+id+norm,15,trade only,lasso,168.0,0.39754749391466737,block
+pooled+id+norm,15,trade only,ridge,168.0,0.397478000674497,block
+pooled+id+norm,15,trade only,ols,168.0,0.3976306759222008,block
+pooled+id+norm,15,trade + quote + orderflow,lasso,253.0,0.4079640515474505,block
+pooled+id+norm,15,trade + quote + orderflow,ridge,253.0,0.4081906241630725,block
+pooled+id+norm,15,trade + quote + orderflow,ols,253.0,0.4075259072543309,block
+pooled+id+norm,15,only 5,lasso,132.0,0.3989371228066608,window
+pooled+id+norm,15,only 5,ridge,132.0,0.3988176023377187,window
+pooled+id+norm,15,only 5,ols,132.0,0.3990633018524349,window
+pooled+id+norm,15,only 15,lasso,133.0,0.4013948026345494,window
+pooled+id+norm,15,only 15,ridge,133.0,0.40303788008971086,window
+pooled+id+norm,15,only 15,ols,133.0,0.401626655487181,window
+pooled+id+norm,15,only 30,lasso,133.0,0.40458111048524126,window
+pooled+id+norm,15,only 30,ridge,133.0,0.4057010902607092,window
+pooled+id+norm,15,only 30,ols,133.0,0.4050102519952582,window
+pooled+id+norm,15,only 60,lasso,133.0,0.4012544753008548,window
+pooled+id+norm,15,only 60,ridge,133.0,0.4022760324742327,window
+pooled+id+norm,15,only 60,ols,133.0,0.40052683602412953,window
+pooled+id+norm,15,only 120,lasso,131.0,0.3979841733848395,window
+pooled+id+norm,15,only 120,ridge,131.0,0.39884983098646176,window
+pooled+id+norm,15,only 120,ols,131.0,0.3969011791522351,window
+pooled+id+norm,15,5+30,lasso,173.0,0.40857333343356506,window
+pooled+id+norm,15,5+30,ridge,173.0,0.40955599683452204,window
+pooled+id+norm,15,5+30,ols,173.0,0.4088385885457927,window
+pooled+id+norm,15,5+30+120,lasso,212.0,0.4108113237963259,window
+pooled+id+norm,15,5+30+120,ridge,212.0,0.41180498984032343,window
+pooled+id+norm,15,5+30+120,ols,212.0,0.40990165892568975,window
+pooled+id+norm,15,1+5+15+30 (PDF),lasso,221.0,0.40776505513578576,window
+pooled+id+norm,15,1+5+15+30 (PDF),ridge,221.0,0.4095599061498848,window
+pooled+id+norm,15,1+5+15+30 (PDF),ols,221.0,0.4076802308122176,window
+pooled+id+norm,15,all windows,lasso,301.0,0.41160997328463333,window
+pooled+id+norm,15,all windows,ridge,301.0,0.4121980049846208,window
+pooled+id+norm,15,all windows,ols,301.0,0.409165261711264,window
+pooled+id+norm,15,top-1 window per family,lasso,133.0,0.40489040520421204,window
+pooled+id+norm,15,top-1 window per family,ridge,133.0,0.40578573458174827,window
+pooled+id+norm,15,top-1 window per family,ols,133.0,0.40493066439721803,window
+pooled+id+norm,15,top-2 window per family,lasso,174.0,0.40709373911779756,window
+pooled+id+norm,15,top-2 window per family,ridge,174.0,0.40875412214952966,window
+pooled+id+norm,15,top-2 window per family,ols,174.0,0.406532272965368,window
+pooled+id+norm,15,top-3 window per family,lasso,215.0,0.4089229855092783,window
+pooled+id+norm,15,top-3 window per family,ridge,215.0,0.41005501903167396,window
+pooled+id+norm,15,top-3 window per family,ols,215.0,0.40728948412626786,window
+pooled+id+norm,30,all,lasso,301.0,0.4333412558574792,block
+pooled+id+norm,30,all,ridge,301.0,0.43429220871485863,block
+pooled+id+norm,30,all,ols,301.0,0.4309745298979355,block
+pooled+id+norm,30,- price,lasso,194.0,0.41144496558924026,block
+pooled+id+norm,30,- price,ridge,194.0,0.40999451847025103,block
+pooled+id+norm,30,- price,ols,194.0,0.4115025907490224,block
+pooled+id+norm,30,- daily,lasso,281.0,0.42810179776184876,block
+pooled+id+norm,30,- daily,ridge,281.0,0.4273821677000421,block
+pooled+id+norm,30,- daily,ols,281.0,0.42519980178553707,block
+pooled+id+norm,30,- calendar,lasso,290.0,0.42272067724468787,block
+pooled+id+norm,30,- calendar,ridge,290.0,0.43040418249099677,block
+pooled+id+norm,30,- calendar,ols,290.0,0.4182109837617516,block
+pooled+id+norm,30,- activity,lasso,265.0,0.43233528247801933,block
+pooled+id+norm,30,- activity,ridge,265.0,0.43064517745354614,block
+pooled+id+norm,30,- activity,ols,265.0,0.43053041484014853,block
+pooled+id+norm,30,- liquidity,lasso,292.0,0.4340862701564694,block
+pooled+id+norm,30,- liquidity,ridge,292.0,0.43429200650993516,block
+pooled+id+norm,30,- liquidity,ols,292.0,0.43202733778806945,block
+pooled+id+norm,30,- cross,lasso,284.0,0.4146948697913472,block
+pooled+id+norm,30,- cross,ridge,284.0,0.4212557696575009,block
+pooled+id+norm,30,- cross,ols,284.0,0.4180264340636609,block
+pooled+id+norm,30,- quote,lasso,249.0,0.4213890293671074,block
+pooled+id+norm,30,- quote,ridge,249.0,0.42212694930457817,block
+pooled+id+norm,30,- quote,ols,249.0,0.4213167920703067,block
+pooled+id+norm,30,- orderflow,lasso,268.0,0.4316520303119523,block
+pooled+id+norm,30,- orderflow,ridge,268.0,0.4311478213439389,block
+pooled+id+norm,30,- orderflow,ols,268.0,0.4294675676847538,block
+pooled+id+norm,30,+ price,lasso,123.0,0.40247638670132524,block
+pooled+id+norm,30,+ price,ridge,123.0,0.39942728423490226,block
+pooled+id+norm,30,+ price,ols,123.0,0.4018732017736395,block
+pooled+id+norm,30,+ daily,lasso,143.0,0.4078088395983003,block
+pooled+id+norm,30,+ daily,ridge,143.0,0.40595575418983665,block
+pooled+id+norm,30,+ daily,ols,143.0,0.4079440500083579,block
+pooled+id+norm,30,+ calendar,lasso,154.0,0.3941599833592555,block
+pooled+id+norm,30,+ calendar,ridge,154.0,0.4010560968851806,block
+pooled+id+norm,30,+ calendar,ols,154.0,0.3970307932071555,block
+pooled+id+norm,30,+ activity,lasso,190.0,0.39526515248051597,block
+pooled+id+norm,30,+ activity,ridge,190.0,0.40260752990766435,block
+pooled+id+norm,30,+ activity,ols,190.0,0.3981745420310422,block
+pooled+id+norm,30,+ liquidity,lasso,199.0,0.3969435962374672,block
+pooled+id+norm,30,+ liquidity,ridge,199.0,0.4049039915812961,block
+pooled+id+norm,30,+ liquidity,ols,199.0,0.40080109943313347,block
+pooled+id+norm,30,+ cross,lasso,216.0,0.4197957219449423,block
+pooled+id+norm,30,+ cross,ridge,216.0,0.420608949286862,block
+pooled+id+norm,30,+ cross,ols,216.0,0.41966368012894384,block
+pooled+id+norm,30,+ quote,lasso,268.0,0.4316520303119523,block
+pooled+id+norm,30,+ quote,ridge,268.0,0.4311478213439389,block
+pooled+id+norm,30,+ quote,ols,268.0,0.4294675676847538,block
+pooled+id+norm,30,only logrv_H,lasso,17.0,0.219600605388251,block
+pooled+id+norm,30,only logrv_H,ridge,17.0,0.22371822425200394,block
+pooled+id+norm,30,only logrv_H,ols,17.0,0.22026322119720132,block
+pooled+id+norm,30,HAR (logrv 5+30+120),lasso,19.0,0.24370600850704172,block
+pooled+id+norm,30,HAR (logrv 5+30+120),ridge,19.0,0.25381411341304483,block
+pooled+id+norm,30,HAR (logrv 5+30+120),ols,19.0,0.24790235667773874,block
+pooled+id+norm,30,trade only,lasso,168.0,0.4076862672619239,block
+pooled+id+norm,30,trade only,ridge,168.0,0.4047862488878089,block
+pooled+id+norm,30,trade only,ols,168.0,0.4080352538218214,block
+pooled+id+norm,30,trade + quote + orderflow,lasso,253.0,0.42750486804125976,block
+pooled+id+norm,30,trade + quote + orderflow,ridge,253.0,0.42386433471116247,block
+pooled+id+norm,30,trade + quote + orderflow,ols,253.0,0.42675429677920507,block
+pooled+id+norm,30,only 5,lasso,132.0,0.4197803143154517,window
+pooled+id+norm,30,only 5,ridge,132.0,0.417905713440584,window
+pooled+id+norm,30,only 5,ols,132.0,0.41911100494714326,window
+pooled+id+norm,30,only 15,lasso,133.0,0.42186611008760466,window
+pooled+id+norm,30,only 15,ridge,133.0,0.42381776014908645,window
+pooled+id+norm,30,only 15,ols,133.0,0.42065445777818755,window
+pooled+id+norm,30,only 30,lasso,133.0,0.4248992783284017,window
+pooled+id+norm,30,only 30,ridge,133.0,0.4202746691953684,window
+pooled+id+norm,30,only 30,ols,133.0,0.42384916068228684,window
+pooled+id+norm,30,only 60,lasso,133.0,0.42084435242824525,window
+pooled+id+norm,30,only 60,ridge,133.0,0.4161741336236825,window
+pooled+id+norm,30,only 60,ols,133.0,0.4181167452204574,window
+pooled+id+norm,30,only 120,lasso,131.0,0.417676162050732,window
+pooled+id+norm,30,only 120,ridge,131.0,0.4126935973172954,window
+pooled+id+norm,30,only 120,ols,131.0,0.41566342998554073,window
+pooled+id+norm,30,5+30,lasso,173.0,0.43003606301722663,window
+pooled+id+norm,30,5+30,ridge,173.0,0.4266869518594645,window
+pooled+id+norm,30,5+30,ols,173.0,0.42882020218612726,window
+pooled+id+norm,30,5+30+120,lasso,212.0,0.43178168552447393,window
+pooled+id+norm,30,5+30+120,ridge,212.0,0.4307833019513946,window
+pooled+id+norm,30,5+30+120,ols,212.0,0.4307395367691501,window
+pooled+id+norm,30,1+5+15+30 (PDF),lasso,221.0,0.4308441632064245,window
+pooled+id+norm,30,1+5+15+30 (PDF),ridge,221.0,0.4276816233327104,window
+pooled+id+norm,30,1+5+15+30 (PDF),ols,221.0,0.42975313973164875,window
+pooled+id+norm,30,all windows,lasso,301.0,0.4333412558574792,window
+pooled+id+norm,30,all windows,ridge,301.0,0.43429220871485863,window
+pooled+id+norm,30,all windows,ols,301.0,0.4309745298979355,window
+pooled+id+norm,30,top-1 window per family,lasso,133.0,0.4259872332886421,window
+pooled+id+norm,30,top-1 window per family,ridge,133.0,0.4220672447170518,window
+pooled+id+norm,30,top-1 window per family,ols,133.0,0.42535364259846176,window
+pooled+id+norm,30,top-2 window per family,lasso,174.0,0.42847543674900257,window
+pooled+id+norm,30,top-2 window per family,ridge,174.0,0.4261351086090662,window
+pooled+id+norm,30,top-2 window per family,ols,174.0,0.4274184031345002,window
+pooled+id+norm,30,top-3 window per family,lasso,215.0,0.43009071747711936,window
+pooled+id+norm,30,top-3 window per family,ridge,215.0,0.4293376054868838,window
+pooled+id+norm,30,top-3 window per family,ols,215.0,0.4287261980516378,window
