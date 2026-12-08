@@ -1,0 +1,1783 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{array,calc,longtable,booktabs}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{parskip}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setlength{\emergencystretch}{3em}
+\setlength{\LTcapwidth}{\linewidth}
+
+\title{Linear Models: Lasso, Ridge and OLS\\[0.6ex]
+  \large IEOR 4500 $\cdot$ Forecasting Intraday Volatility from Trade and Quote Activity\\
+  Validation results (March--June 2021)}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\section{Summary}\label{sec:1}
+
+The project asks one question: using past trade and quote data, can the volatility of the next 5, 15 or 30 minutes be forecast better than by simply assuming it will equal the volatility of the last 5, 15 or 30 minutes? This report answers it for linear models.
+
+The answer is yes. A linear regression reduces the squared error of that naive forecast by 43--46\% at all three horizons. Three findings explain the result:
+
+\begin{itemize}
+\item
+  \textbf{How the 17 assets are combined matters.} One model trained on all assets is better than 17 separate models, and the advantage grows with the horizon.
+\item
+  \textbf{Which linear model is used does not matter once assets are pooled.} Lasso, Ridge and OLS, with or without feature selection, give the same accuracy to within 0.007. Standardising the features asset by asset does not help either. For single-asset models a penalty or a feature selection step is necessary.
+\item
+  \textbf{Most of the gain comes from past volatility.} Features built from past prices alone deliver about 90\% of the improvement. Quote data adds a small amount, and only when assets are pooled.
+\item
+  \textbf{The main differences are statistically significant.} The improvement over the baseline, the advantage of pooling at $H = 15$ and $H = 30$, and the contributions of the price, cross-asset and quote features all pass a test that allows for dependence within a trading day. Eight hand-picked interaction terms add nothing of practical size.
+\end{itemize}
+
+Sections~\ref{sec:2}--\ref{sec:4} describe the data, the forecasting target and the features. Section~\ref{sec:5} gives the methodology and sections~\ref{sec:6}--\ref{sec:8} the results. Section~\ref{sec:9} tests statistical significance and section~\ref{sec:10} interaction terms. Section~\ref{sec:11} reports five additional analyses and section~\ref{sec:12} the limitations. Detailed definitions and complete tables are in the appendix.
+
+\section{Data}\label{sec:2}
+
+The data is one-minute bars for 17 US stocks, with separate records for trades, bid quotes and ask quotes. Only the regular session is modelled.
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.2529}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.7471}}@{}}
+\caption{Data set.}\label{tab:1}\\
+\toprule
+\textbf{Item} & \textbf{Value} \\
+\midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Item} & \textbf{Value} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Assets & 17 US stocks \\
+Sample period & 4 January -- 13 August 2021 (start and end differ by asset) \\
+Records per minute & Trades, bid quotes, ask quotes: open, high, low, close, value, volume, tick count \\
+Session modelled & 09:30--16:00, 391 one-minute bars per day \\
+Panel size & 872,805 asset-minutes \\
+Validation months & March, April, May, June 2021 \\
+Test month (not used) & July 2021 \\
+\end{longtable}
+\endgroup
+
+Cleaning follows one principle: a correction may use only information available at that minute, so that nothing from the future enters the features.
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2213}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.5473}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2314}}@{}}
+\caption{Cleaning steps.}\label{tab:2}\\
+\toprule
+\textbf{Step} & \textbf{Treatment} & \textbf{Rows affected} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Step} & \textbf{Treatment} & \textbf{Rows affected} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Timestamps & Trades, bids and asks put on a common one-minute grid; one-second offsets removed & 11,584 quote rows \\
+Placeholder rows & Zero-volume price stamps after the close dropped & 3,448 trade rows \\
+Minutes with no trade & Last traded price carried forward, volume set to zero, minute flagged & 8.1\% of asset-minutes \\
+Bid above ask & Repaired from the previous valid quote & 2 minutes \\
+Extreme returns & Inspected and kept; they are genuine price moves & None removed \\
+\end{longtable}
+\endgroup
+
+Liquidity differs greatly across assets, and this matters for everything that follows. For twelve assets fewer than 1\% of minutes have no trade, but TGP has no trade in 61\% of minutes and USX in 45\%. COIN is listed only on 14 April. Full coverage statistics are in appendix~\ref{app:A}.
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.0850}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1437}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1672}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.3198}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2377}}@{}}
+\caption{Coverage by asset.}\label{tab:3}\\
+\toprule
+\textbf{Asset} & \textbf{First day} & \textbf{Trading days} & \textbf{Minutes with no trade (\%)} & \textbf{Median spread (bp)} \\
+\midrule
+\endfirsthead
+\multicolumn{5}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Asset} & \textbf{First day} & \textbf{Trading days} & \textbf{Minutes with no trade (\%)} & \textbf{Median spread (bp)} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+ABR & 2021-02-01 & 136 & 6.2 & 5.8 \\
+AMZN & 2021-01-04 & 132 & 0.9 & 4.2 \\
+ASML & 2021-02-01 & 136 & 13.2 & 7.5 \\
+BA & 2021-01-11 & 133 & 0.0 & 2.1 \\
+COIN & 2021-04-14 & 86 & 0.5 & 9.6 \\
+GS & 2021-01-11 & 133 & 0.3 & 4.1 \\
+NET & 2021-01-04 & 132 & 0.1 & 8.4 \\
+NFLX & 2021-02-01 & 136 & 0.5 & 4.1 \\
+NIO & 2021-01-11 & 135 & 0.0 & 2.5 \\
+NKE & 2021-01-11 & 136 & 0.0 & 1.9 \\
+NVDA & 2021-01-04 & 134 & 0.2 & 3.9 \\
+TGP & 2021-02-01 & 136 & 61.0 & 26.4 \\
+TSLA & 2021-01-04 & 132 & 0.2 & 2.9 \\
+UAL & 2021-01-11 & 133 & 0.2 & 2.0 \\
+UBS & 2021-02-01 & 136 & 5.9 & 6.4 \\
+USX & 2021-01-04 & 132 & 45.3 & 38.3 \\
+ZNGA & 2021-01-11 & 135 & 0.2 & 9.6 \\
+\end{longtable}
+\endgroup
+
+\section{Target, Baseline and Evaluation Metric}\label{sec:3}
+
+\textbf{Target.} The one-minute return is $r(t) = \log\bigl(\mathrm{close}(t) / \mathrm{close}(t-1)\bigr)$. The realised volatility of the next $H$ minutes is
+\begin{equation}\label{eq:rv}
+\mathrm{RV}_{\mathrm{fwd},H}(t) = \sqrt{r(t+1)^2 + r(t+2)^2 + \dots + r(t+H)^2}\,,
+\end{equation}
+for $H = 5$, 15 and 30. The model forecasts $y(t) = \log\bigl(\mathrm{RV}_{\mathrm{fwd},H}(t) + \varepsilon\bigr)$, with $\varepsilon = 0.0001$. The logarithm is used because volatility is strongly skewed and differs by an order of magnitude across assets; in logs, errors are relative. The constant $\varepsilon$ is needed because realised volatility is exactly zero when no trade occurs in the window.
+
+\textbf{Baseline.} The same quantity measured over the last $H$ minutes, $\mathrm{RV}_H(t)$, is used directly as the forecast. No parameter is estimated.
+
+\textbf{Metric.} All results are reported as
+\begin{equation}\label{eq:r2}
+R^2 \text{ vs baseline} = 1 - \frac{\mathrm{MSE}(\text{model})}{\mathrm{MSE}(\text{baseline})}\,,
+\end{equation}
+the fraction of the baseline's squared error that the model removes. Zero means no better than the baseline; 0.45 means 45\% less squared error.
+
+\section{Features}\label{sec:4}
+
+There are 285 features in eight blocks. Each block represents one reason why volatility might be predictable, and the blocks are the units used in section~\ref{sec:7} to measure where the improvement comes from. All features at minute $t$ use data up to minute $t$ only; this was verified by recomputing every feature on truncated data. The exact definition of every feature is in appendix~\ref{app:B}.
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1713}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1197}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1834}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2628}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2628}}@{}}
+\caption{The eight feature blocks.}\label{tab:4}\\
+\toprule
+\textbf{Block} & \textbf{Features} & \textbf{Built from} & \textbf{Why it may predict volatility} & \textbf{Examples} \\
+\midrule
+\endfirsthead
+\multicolumn{5}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Block} & \textbf{Features} & \textbf{Built from} & \textbf{Why it may predict volatility} & \textbf{Examples} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Price and volatility & 107 & Trade prices & Volatility clusters: a volatile period tends to be followed by another & Realised volatility over the last 5--120 minutes; high--low range; share of variance from jumps; typical volatility at this time of day \\
+Daily and overnight & 20 & Previous days, pre-market quotes & At the open the intraday windows hold little of today's data & Yesterday's volatility; average of the last 5 and 22 days; overnight price gap \\
+Calendar & 11 & Clock & Volatility is high at the open, low at midday and rises into the close & Minutes since the open; time-of-day curves; day of week \\
+Trade activity & 36 & Volume and number of trades & Heavy trading accompanies and often precedes price moves & Volume and trade count over the last 5--120 minutes; volume relative to normal for this minute \\
+Liquidity & 9 & Trades & In a thin market each trade moves the price more & Price impact per dollar traded (Amihud); implied spread (Roll) \\
+Cross-asset & 17 & The other 16 assets & Part of volatility is common to the whole market & Average volatility and return of the other assets \\
+Quote & 52 & Bid and ask & Wide spreads and rapid quote changes show uncertainty among liquidity providers & Bid--ask spread; volatility of the mid price; number of quote updates \\
+Order flow & 33 & Trades and quotes & One-sided buying or selling puts pressure on the price & Imbalance between bid and ask sizes; signed trade volume \\
+\end{longtable}
+\endgroup
+
+\textbf{Windows.} Most features summarise ``the last $N$ minutes'', and the right $N$ is not known in advance. These features are therefore computed for $N = 5$, 15, 30, 60 and 120 minutes (and 1 minute for a few), which is why 117 distinct definitions become 285 features. Section~\ref{sec:8} tests how many windows are needed.
+
+\textbf{Differences in scale between assets.} A given value can mean different things for different assets: 10,000 shares in a minute is quiet for TSLA and busy for TGP. One of the four training set-ups in section~\ref{sec:5} therefore standardises the features separately for each asset.
+
+\section{Methodology}\label{sec:5}
+
+\subsection{Regression model}\label{sec:5.1}
+
+Every model in this report is a linear regression of the log target on the features,
+\begin{equation}\label{eq:linear}
+y(i,t) = \alpha + \beta_1 x_1(i,t) + \beta_2 x_2(i,t) + \dots + \beta_K x_K(i,t) + \text{error},
+\end{equation}
+where $i$ is the asset, $t$ the minute and $x_1, \dots, x_K$ the features. The baseline is the special case with a single feature, $x_1 = \log(\mathrm{RV}_H + \varepsilon)$, and the coefficients fixed at $\alpha = 0$ and $\beta_1 = 1$. Every model is therefore an extension of the baseline: it estimates the coefficients instead of fixing them, and it adds more features.
+
+Three things are varied in this regression: the estimator, the feature set, and the way the 17 assets are combined. Each answers a different question.
+
+\subsection{Estimators}\label{sec:5.2}
+
+With 285 features, many of them highly correlated, plain least squares may fit noise. The standard remedy is to penalise large coefficients, and the three estimators differ only in the penalty.
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1314}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3716}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4970}}@{}}
+\caption{The three estimators.}\label{tab:5}\\
+\toprule
+\textbf{Estimator} & \textbf{What is minimised} & \textbf{Effect} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Estimator} & \textbf{What is minimised} & \textbf{Effect} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+OLS & Squared error & No restriction on the coefficients \\
+Ridge & Squared error + $\lambda$ $\times$ sum of squared coefficients & All coefficients are shrunk towards zero \\
+Lasso & Squared error + $\lambda$ $\times$ sum of absolute coefficients & Coefficients are shrunk and some become exactly zero, so features drop out \\
+\end{longtable}
+\endgroup
+
+The question this comparison answers: \textbf{does the kind of penalty matter for forecasting accuracy?}
+
+\subsection{Feature selection}\label{sec:5.3}
+
+Lasso removes features as part of the fit. For OLS and Ridge, the same can be achieved in two steps: first let a Lasso decide which features to keep, then fit OLS or Ridge on those only. Each of the two is therefore fitted both ways, on all features and on the selected ones, which gives five models.
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.3553}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.6447}}@{}}
+\caption{The five models compared.}\label{tab:6}\\
+\toprule
+\textbf{Model} & \textbf{Features used} \\
+\midrule
+\endfirsthead
+\multicolumn{2}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Model} & \textbf{Features used} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Lasso & All 285 offered; Lasso keeps about two thirds \\
+OLS on all features & All 285, no penalty \\
+OLS on selected features & Only the 70--100 features kept by a stricter Lasso \\
+Ridge on selected features & The same 70--100 features \\
+Ridge on all features & All 285 \\
+\end{longtable}
+\endgroup
+
+The question this comparison answers: \textbf{can a model with a third of the features forecast as well as one with all of them?}
+
+\subsection{Training pipelines}\label{sec:5.4}
+
+The coefficients can be estimated separately for each asset or shared by all of them. Separate models can adapt to each asset but each has one seventeenth of the data; a shared model has far more data but forces the same coefficients on every asset. Four set-ups cover the range.
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1899}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1463}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2817}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3822}}@{}}
+\caption{The four training set-ups.}\label{tab:7}\\
+\toprule
+\textbf{Set-up} & \textbf{Intercept $\alpha$} & \textbf{Coefficients $\beta$} & \textbf{Features} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Set-up} & \textbf{Intercept $\alpha$} & \textbf{Coefficients $\beta$} & \textbf{Features} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+per\_asset & One per asset & One set per asset (17 separate regressions) & The 285 features \\
+pooled & Common & Common & The 285 features \\
+pooled+id & One per asset & Common & The 285 features \\
+pooled+id+norm & One per asset & Common & The 285 features, of which 255 are standardised separately for each asset; the 30 calendar, flag and market-wide features are not \\
+\end{longtable}
+\endgroup
+
+The question this comparison answers: \textbf{do the assets follow the same relation between features and future volatility?} If per\_asset wins, each asset is different. If pooled wins, the relation is common. The two intermediate set-ups test whether assets differ only in their level (pooled+id) or also in the scale of their features (pooled+id+norm).
+
+In every set-up the features are winsorised and standardised before fitting, as penalised regression requires. In the first three set-ups this scaling uses one mean and standard deviation per feature, so differences in magnitude between assets are preserved. The fourth removes them: each of the 255 features is winsorised and standardised asset by asset, with the asset's own mean and standard deviation in the training months, and the same values are applied to the validation month. The target is not changed.
+% NOTE left in the Word draft (the passage above was highlighted there): explain why doing that different with comparing with their rolling window mean/std
+
+
+This static standardisation was chosen because it removes the differences in scale between assets while keeping the persistence of volatility: an asset's features still move with its volatility from week to week. The alternative, standardising each value on the asset's previous 20 days and measuring the target relative to its 22-day volatility, also removes that slow-moving level. It is kept only as a control, called pooled+id+rollz, and for the leave-one-asset-out test in section~\ref{sec:11}, where a held-out asset has no training history. An asset needs at least 10 training days to have its own statistics, so COIN, listed on 14 April, is not evaluated in the April round of pooled+id+norm.
+
+\subsection{Validation procedure}\label{sec:5.5}
+
+The data is split by time. A model is trained on all months up to a given month and validated on the next one; this is done four times, with March, April, May and June as validation months. July is the test set and has not been used.
+
+Inside each of the four rounds, and separately for each horizon and set-up, the steps are:
+
+\begin{itemize}
+\item
+  \textbf{Split the training months.} The first 80\% of training days are used for fitting, the last 20\% for choosing the penalty.
+\item
+  \textbf{Scale the features.} Winsorisation limits, means and standard deviations are computed on the fitting days only (for each asset separately in pooled+id+norm).
+\item
+  \textbf{Choose $\lambda$.} For Lasso and for Ridge, the value of $\lambda$ with the lowest error on the last 20\% is taken.
+\item
+  \textbf{Select features.} The stricter Lasso used for selection is the largest $\lambda$ whose error is within 1\% of that minimum.
+\item
+  \textbf{Refit and forecast.} With $\lambda$ and the feature set fixed, the scaling is recomputed and the model refitted on all training months. This model forecasts the validation month.
+\end{itemize}
+
+Each round uses only its own training months: the validation month plays no part in the scaling, in choosing $\lambda$ or in selecting features. All numbers below are averages over the four validation months.
+
+\section{Results}\label{sec:6}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.83\linewidth]{figures/fig1.png}
+\caption{$R^2$ vs baseline by training set-up and horizon (Ridge on selected features).}\label{fig:1}
+\end{figure}
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1635}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2064}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1901}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2064}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2337}}@{}}
+\caption{$R^2$ vs baseline for every model and training set-up ($H = 5$ / 15 / 30).}\label{tab:8}\\
+\toprule
+\textbf{Model} & \textbf{per\_asset} & \textbf{pooled} & \textbf{pooled+id} & \textbf{pooled+id+norm} \\
+\midrule
+\endfirsthead
+\multicolumn{5}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Model} & \textbf{per\_asset} & \textbf{pooled} & \textbf{pooled+id} & \textbf{pooled+id+norm} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Lasso & 0.460 / 0.410 / 0.421 & 0.463 / 0.429 / 0.457 & 0.463 / 0.430 / 0.456 & 0.460 / 0.425 / 0.449 \\
+OLS, all & $-$0.70 / $-$1.70 / $-$1.73 & 0.462 / 0.427 / 0.452 & 0.462 / 0.426 / 0.451 & 0.460 / 0.423 / 0.448 \\
+OLS, selected & 0.459 / 0.404 / 0.410 & 0.460 / 0.427 / 0.454 & 0.461 / 0.427 / 0.453 & 0.457 / 0.421 / 0.446 \\
+Ridge, selected & 0.459 / 0.413 / 0.425 & 0.459 / 0.426 / 0.454 & 0.460 / 0.428 / 0.454 & 0.457 / 0.421 / 0.445 \\
+Ridge, all & 0.460 / 0.411 / 0.423 & 0.463 / 0.429 / 0.456 & 0.463 / 0.428 / 0.455 & 0.460 / 0.424 / 0.449 \\
+\end{longtable}
+\endgroup
+
+\textbf{Training pipelines.} The pooled model is the best or joint best at every horizon. At $H = 5$ the four set-ups are within 0.003 of each other. At $H = 15$ pooled leads per\_asset by 0.013 (0.426 against 0.413) and at $H = 30$ by 0.029 (0.454 against 0.425). The relation between features and future volatility is therefore largely common across assets, and the extra data from pooling is worth more than the freedom to fit each asset separately. Adding asset-specific intercepts (pooled+id) changes nothing. Standardising the features asset by asset (pooled+id+norm) is slightly worse than pooled, by 0.002 / 0.006 / 0.008. Removing the differences in scale between assets does not help a linear model here; a likely reason is that those differences carry information about the asset.
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2535}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2664}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2158}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0846}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0898}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0898}}@{}}
+\caption{Static and rolling per-asset standardisation (Ridge on selected features).}\label{tab:9}\\
+\toprule
+\textbf{Set-up} & \textbf{Feature scaling} & \textbf{Target} & \textbf{$H = 5$} & \textbf{$H = 15$} & \textbf{$H = 30$} \\
+\midrule
+\endfirsthead
+\multicolumn{6}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Set-up} & \textbf{Feature scaling} & \textbf{Target} & \textbf{$H = 5$} & \textbf{$H = 15$} & \textbf{$H = 30$} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+pooled+id & Common to all assets & log RV & 0.460 & 0.428 & 0.454 \\
+pooled+id+norm & Per asset, static (training months) & log RV & 0.457 & 0.421 & 0.445 \\
+pooled+id+rollz (control) & Per asset, rolling 20 days & log RV minus log of 22-day RV & 0.453 & 0.408 & 0.428 \\
+\end{longtable}
+\endgroup
+
+The rolling control is clearly worse than the static version, by 0.005 / 0.013 / 0.018. This supports the choice made in section~\ref{sec:5.4}: once the slow-moving level of volatility is taken out of the features, subtracting it from the target does not fully restore it.
+
+\textbf{Estimators and feature selection.} In the pooled set-ups the five models differ by at most 0.007. Neither the kind of penalty nor the number of features matters; even OLS on all 285 features, with no penalty and no selection, is as accurate as the others, because several hundred thousand training rows are enough to estimate 285 coefficients. Ridge on about 90 selected features is as accurate as Ridge on all 285.
+
+The per\_asset set-up is different. OLS on all features fails completely, with a squared error two to three times that of the baseline at $H = 15$ and $H = 30$: one asset's history is too short for 285 unpenalised coefficients. OLS on the selected features is usable but 0.009--0.015 below Ridge at $H = 15$ and $H = 30$. With little data, a penalty or a selection step is necessary; with pooled data it is not.
+
+Since the models are equivalent, the remaining sections use the pooled set-up with Ridge.
+
+\section{Feature Block Ablation}\label{sec:7}
+
+\subsection{Incremental design}\label{sec:7.1}
+
+To see which features produce the 43--46\% improvement, the regression is built up in ten steps. At each step features are added, the model is refitted from scratch with the full procedure of section~\ref{sec:5.5}, and $R^2$ vs baseline is recorded. The increase from one step to the next is the contribution of what was added.
+
+\begin{itemize}
+\item
+  \textbf{Step 1.} One feature, the same one the baseline uses: $y = \alpha + \beta \log(\mathrm{RV}_H)$. The only change from the baseline is that $\alpha$ and $\beta$ are estimated.
+\item
+  \textbf{Step 2.} Three features, past volatility at a short, a medium and a long window: $y = \alpha + \beta_1 \log(\mathrm{RV}_5) + \beta_2 \log(\mathrm{RV}_{30}) + \beta_3 \log(\mathrm{RV}_{120})$. This is the HAR model, the standard benchmark in the volatility literature.
+\item
+  \textbf{Step 3.} All 107 features of the price and volatility block.
+\item
+  \textbf{Steps 4--10.} The other seven blocks are added one at a time: daily, calendar, trade activity, liquidity, cross-asset, quote, order flow. Step 10 is the full model with 285 features.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.00\linewidth]{figures/fig2.png}
+\caption{$R^2$ vs baseline at each step, with the increase over the previous step in brackets (pooled, Ridge).}\label{fig:2}
+\end{figure}
+
+\subsection{Results}\label{sec:7.2}
+
+\textbf{Step 1: estimating two coefficients already helps.} Using the baseline's own variable but with a fitted intercept and slope removes 11--17\% of the baseline's error. The trailing realised volatility is a noisy measurement, and a fitted intercept and slope correct for that noise by pulling extreme values back towards the average.
+
+\textbf{Steps 2 and 3: past volatility accounts for about 90\% of the total.} After step 3 the model uses nothing but past prices, and $R^2$ is 0.448 / 0.396 / 0.403 at $H = 5$ / 15 / 30, against 0.463 / 0.429 / 0.456 for the full model. That is 97\%, 92\% and 88\% of the final improvement. Within these steps the horizons differ. At $H = 5$ the three HAR variables alone reach 0.379, or 82\% of the final figure. At $H = 30$ they reach only 0.221 (48\%), and the richer volatility measures of step 3 (ranges, jumps, time-of-day profiles) add another 0.18.
+
+\textbf{Steps 4--10: the other seven blocks together add 0.015 / 0.033 / 0.053.} Their contribution grows with the horizon but stays small. The largest single additions at $H = 30$ are cross-asset (+0.017), daily (+0.011), calendar (+0.009) and quote (+0.008). Liquidity and order flow add nothing.
+
+A step-by-step result depends on the order of the steps: a block added late can only contribute what earlier blocks have not already captured. As a check, each block was also removed on its own from the full model.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.83\linewidth]{figures/fig3.png}
+\caption{Change in $R^2$ when one block is removed from the full model (pooled, Ridge).}\label{fig:3}
+\end{figure}
+
+Removing the price and volatility block costs 0.008 / 0.022 / 0.037, far less than its contribution in step 3. The blocks overlap: mid-quote volatility, trade counts and market volatility carry much of the same information as trade-price volatility and replace it when it is removed. No other block costs more than 0.015 when removed. The two views agree on the ranking: price and volatility first, cross-asset second, then quote and calendar.
+
+\subsection{Trade data versus quote data}\label{sec:7.3}
+
+The project asks specifically what quotes add to trades. For this, the model with trade-based features only (price, activity and liquidity blocks) is compared with the same model plus the quote and order-flow blocks, in each training set-up.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.83\linewidth]{figures/fig4.png}
+\caption{Increase in $R^2$ when quote and order-flow features are added to trade-based features (Ridge).}\label{fig:4}
+\end{figure}
+
+In the three pooled set-ups quote data adds 0.002--0.003 at $H = 5$, 0.008--0.014 at $H = 15$ and 0.012--0.020 at $H = 30$. In per-asset models it adds nothing. The effect of quotes is real but small, and one asset's history is too short to estimate it; seventeen assets together are enough. Compared with the 0.40--0.45 that past volatility provides, the contribution of quotes is more than an order of magnitude smaller.
+
+\section{Window Size Sensitivity}\label{sec:8}
+
+Features of the form ``the last $N$ minutes'' were computed for several $N$. To see which are needed, the model is refitted keeping only some windows; features without a window are always kept.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.00\linewidth]{figures/fig5.png}
+\caption{$R^2$ vs baseline when only the stated windows are kept (pooled, Ridge). Grey: one window. Colour: combinations. The vertical axis is magnified.}\label{fig:5}
+\end{figure}
+
+Among single windows, 30 minutes is best at all three horizons; the best window is not the one equal to the forecast horizon. A short window is a noisy measure of current volatility and a long one is out of date, and 30 minutes balances the two.
+
+No single window matches the full set, but three windows do. A short, a medium and a long window (5 + 30 + 120) are within 0.002 of all six. The set suggested in the project brief (1 + 5 + 15 + 30) is equally good at $H = 5$ and 0.001--0.002 lower at $H = 15$ and $H = 30$: what matters is covering the range from short to long, not the number of windows. All differences in this section are small, at most 0.02.
+
+\section{Statistical Significance}\label{sec:9}
+
+Differences of a few thousandths in $R^2$ may be chance. Two models are therefore compared with a Diebold--Mariano test on their squared errors. Forecast windows of neighbouring minutes overlap, so the errors within a day are strongly dependent and the several hundred thousand rows cannot be treated as independent. The difference in squared error is instead summed over all assets and minutes of a trading day, which gives one observation for each of the 86 validation days, and the t-statistic of its mean uses a Newey--West standard error. A 95\% interval for the change in $R^2$ comes from resampling days 2,000 times (appendix~\ref{app:F}). A difference is treated as real when the t-statistic exceeds 2 in absolute value.
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4878}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1707}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1707}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1707}}@{}}
+\caption{Differences between training set-ups: change in $R^2$ with the t-statistic in brackets (Ridge on selected features, rows common to all set-ups).}\label{tab:10}\\
+\toprule
+\textbf{Comparison} & \textbf{$H = 5$} & \textbf{$H = 15$} & \textbf{$H = 30$} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Comparison} & \textbf{$H = 5$} & \textbf{$H = 15$} & \textbf{$H = 30$} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Pooled model against the baseline & +0.460 (42.7) & +0.428 (29.0) & +0.457 (28.4) \\
+pooled against per\_asset & +0.001 (1.3) & +0.013 (4.4) & +0.028 (4.7) \\
+pooled+id against pooled & +0.001 (1.7) & +0.001 (1.5) & +0.001 (0.3) \\
+pooled+id+norm against pooled & $-$0.003 ($-$2.5) & $-$0.006 ($-$2.9) & $-$0.009 ($-$2.7) \\
+pooled+id+norm against the rolling control & +0.005 (5.2) & +0.014 (5.0) & +0.020 (3.5) \\
+\end{longtable}
+\endgroup
+
+The improvement over the baseline is beyond doubt. Pooling is significantly better than separate models at $H = 15$ and $H = 30$, but not at $H = 5$, where the two are equivalent. Asset-specific intercepts make no significant difference. The static per-asset standardisation is significantly worse than plain pooling, and significantly better than the rolling control.
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4571}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1810}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1810}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1810}}@{}}
+\caption{Contribution of each feature block: loss in $R^2$ when it is removed from the full model, with the t-statistic in brackets (pooled, Ridge).}\label{tab:11}\\
+\toprule
+\textbf{Removed from the full model} & \textbf{$H = 5$} & \textbf{$H = 15$} & \textbf{$H = 30$} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Removed from the full model} & \textbf{$H = 5$} & \textbf{$H = 15$} & \textbf{$H = 30$} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Price and volatility & +0.0082 (17.6) & +0.0223 (15.5) & +0.0375 (14.3) \\
+Cross-asset & +0.0026 (6.1) & +0.0075 (6.0) & +0.0146 (6.7) \\
+Quote & +0.0018 (6.2) & +0.0064 (7.6) & +0.0088 (8.3) \\
+Calendar & +0.0011 (4.5) & +0.0040 (5.0) & +0.0062 (4.1) \\
+Trade activity & +0.0027 (8.0) & +0.0028 (7.8) & +0.0036 (7.1) \\
+Daily and overnight & +0.0010 (3.1) & +0.0018 (2.2) & +0.0041 (2.5) \\
+Order flow & +0.0003 (2.0) & +0.0009 (2.2) & +0.0020 (3.9) \\
+Liquidity & 0.0000 ($-$0.7) & +0.0001 (0.6) & $-$0.0001 ($-$0.4) \\
+All features that use quotes & +0.0028 (9.3) & +0.0103 (10.4) & +0.0155 (10.8) \\
+Windows other than 5, 30 and 120 minutes & +0.0004 (1.8) & +0.0011 (2.3) & +0.0026 (3.1) \\
+\end{longtable}
+\endgroup
+
+Price and volatility, cross-asset, quote, trade activity and calendar features all make a significant contribution at every horizon. Daily and order-flow features are borderline, and the liquidity block contributes nothing. All features that use quote data, including those in the order-flow, daily and cross-asset blocks, together account for 0.003 / 0.010 / 0.016 with t-statistics of 9 to 11: the answer to whether quotes add information beyond trades is yes, although the amount is small. Keeping only the 5, 30 and 120 minute windows costs 0.0004 to 0.0026, which is significant only at $H = 15$ and $H = 30$.
+
+\section{Interaction Terms}\label{sec:10}
+
+A linear model cannot represent an effect that depends on two features jointly, for example volume mattering only when the spread is wide. To see how much this limits it, eight interaction terms were chosen in advance from economic reasoning, without looking at validation results, and added to the full pooled model. Each is the product of two features:
+
+\begin{itemize}
+\item
+  \textbf{Volume and spread:} unusual volume $\times$ change in spread; unusual volume $\times$ relative spread.
+\item
+  \textbf{Volatility and time of day:} log RV(15) $\times$ first 30 minutes; log RV(15) $\times$ last 30 minutes.
+\item
+  \textbf{Volatility and market state:} log RV(15) $\times$ market volatility; log RV(15) $\times$ relative spread; log RV(15) $\times$ unusual volume; log RV(15) $\times$ share of filled minutes.
+\end{itemize}
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3195}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1788}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1905}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1905}}@{}}
+\caption{Gain in $R^2$ from interaction terms, with the t-statistic in brackets (pooled, Ridge).}\label{tab:12}\\
+\toprule
+\textbf{Added to the full model} & \textbf{$H = 5$} & \textbf{$H = 15$} & \textbf{$H = 30$} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Added to the full model} & \textbf{$H = 5$} & \textbf{$H = 15$} & \textbf{$H = 30$} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+All eight together & +0.0002 (2.7) & +0.0009 (2.9) & +0.0003 (1.0) \\
+spread\_chg $\times$ volume\_tod\_z & 0.0000 ($-$0.3) & 0.0000 (0.4) & 0.0000 (0.2) \\
+rel\_spread $\times$ volume\_tod\_z & 0.0000 ($-$1.2) & 0.0000 (0.4) & 0.0000 (0.8) \\
+logrv\_15 $\times$ is\_open\_30 & 0.0000 (0.8) & +0.0002 (1.9) & $-$0.0003 ($-$1.3) \\
+logrv\_15 $\times$ is\_close\_30 & +0.0001 (4.9) & +0.0004 (2.6) & 0.0000 (4.1) \\
+logrv\_15 $\times$ mkt\_logrv\_15 & 0.0000 (0.3) & +0.0001 (0.8) & +0.0002 (1.3) \\
+logrv\_15 $\times$ rel\_spread & 0.0000 (1.9) & +0.0003 (1.4) & +0.0001 (0.5) \\
+logrv\_15 $\times$ volume\_tod\_z & 0.0000 (0.0) & $-$0.0001 ($-$1.1) & 0.0000 (2.7) \\
+logrv\_15 $\times$ fill\_frac\_30 & +0.0001 (1.8) & +0.0001 (0.9) & 0.0000 (0.1) \\
+\end{longtable}
+\endgroup
+
+The eight terms together raise $R^2$ by less than 0.001 at every horizon. Only one, past volatility in the last half hour of the day, is consistently significant, and its effect is below 0.0005. These particular interactions therefore do not improve the linear model. If the tree model turns out to be more accurate, the interactions it relies on can be identified from it and tested in the same way.
+
+\section{Robustness and Additional Analyses}\label{sec:11}
+
+Five further analyses test how far the main result can be trusted.
+
+\textbf{Time of day and volatility regime.} At $H = 5$ the improvement is the same at every time of day and in calm and volatile markets alike. At $H = 15$ and $H = 30$ it is largest in the first half hour and when the market is volatile. In those conditions volatility is temporarily high and about to fall; the baseline assumes it will persist, while the model has learned that it reverts.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig6.png}
+\caption{$R^2$ vs baseline by time of day and by market volatility (pooled, Ridge on selected features).}\label{fig:6}
+\end{figure}
+
+\textbf{Top-decile classification.} The project also asks whether the next interval will be among the most volatile 10\% for that asset. Ranking intervals by the regression forecast identifies them much better than ranking by the baseline (average precision 0.47--0.58 against 0.37--0.44). A logistic classifier trained specifically for this task is no better than the regression forecast, but its probabilities are well calibrated.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig7.png}
+\caption{Left: average precision (PR-AUC) for the top-10\% label. Right: predicted probability against observed frequency for the logistic model.}\label{fig:7}
+\end{figure}
+
+\textbf{Leave-one-asset-out.} Each asset in turn was left out of training and then forecast with the pooled model on the original features. The average $R^2$ falls only from 0.444 / 0.412 / 0.452 to 0.436 / 0.394 / 0.421, which is what a model trained on that asset alone achieves (0.444 / 0.395 / 0.419). This confirms that the pooled model has learned relations common to all assets. Two assets transfer poorly: UBS (0.151 against 0.393 at $H = 30$) and ASML (0.311 against 0.404). The held-out asset is excluded from training, scaling and tuning, but it still enters the market-wide features of the other assets, so the test is of coefficients that have never seen the asset, not of a market without it.
+
+\textbf{Sensitivity to $\varepsilon$.} At $H = 15$ and $H = 30$ the results do not change with $\varepsilon$. At $H = 5$ they do: 2.2\% of five-minute intervals have zero volatility, almost all in TGP and USX, and with a very small $\varepsilon$ these rows dominate the squared error. Among the values tried (1e-8 to 1e-3), $\varepsilon$ = 1e-4 gives the best model at $H = 5$.
+
+\textbf{Intervals that contain filled minutes.} A minute with no trade is filled with the last price and has a zero return, so part of the target reflects whether trading occurs at all. To see whether the improvement depends on such intervals, the validation rows are split by the number of filled minutes in the forecast window.
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2387}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.3551}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1279}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1396}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1387}}@{}}
+\caption{$R^2$ vs baseline by filled minutes in the forecast window (pooled, Ridge on selected features).}\label{tab:13}\\
+\toprule
+\textbf{Forecast window} & \textbf{Share of rows, $H = 5$ / 15 / 30} & \textbf{$R^2$, $H = 5$} & \textbf{$R^2$, $H = 15$} & \textbf{$R^2$, $H = 30$} \\
+\midrule
+\endfirsthead
+\multicolumn{5}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Forecast window} & \textbf{Share of rows, $H = 5$ / 15 / 30} & \textbf{$R^2$, $H = 5$} & \textbf{$R^2$, $H = 15$} & \textbf{$R^2$, $H = 30$} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+No filled minute & 83\% / 77\% / 73\% & 0.445 & 0.409 & 0.463 \\
+Some filled minutes & 15\% / 23\% / 27\% & 0.587 & 0.475 & 0.443 \\
+All minutes filled & 1.4\% / 0.1\% / 0.0\% & 0.139 & $-$0.015 & -- \\
+\end{longtable}
+\endgroup
+
+The improvement does not depend on filled minutes: in windows with none at all, which are three quarters or more of the sample, the model removes 41--46\% of the baseline's error. It is somewhat larger in partly filled windows at $H = 5$ and $H = 15$. Windows in which every minute is filled have a target of exactly zero; they are almost all in TGP and USX, and there the model is little or no better than the baseline.
+
+\section{Limitations and Next Steps}\label{sec:12}
+
+\begin{itemize}
+\item
+  \textbf{Test set.} All numbers are validation results. July has not been touched; it will be used once, after all decisions are final.
+\item
+  \textbf{Comparison with XGBoost.} The tree model has to be run with the same data splits and tuning procedure before the two can be compared, and the difference tested as in section~\ref{sec:9}.
+\item
+  \textbf{Interaction terms.} Only eight hand-picked interactions were tried. Interactions suggested by the tree model have not been tested.
+\item
+  \textbf{Missing trading days.} BA, GS and UAL have no data on 3 and 4 June. For these three assets the ``previous day'' features on 7 June refer to 2 June.
+\item
+  \textbf{Cross-asset features in the leave-one-asset-out test} are not rebuilt without the held-out asset.
+\end{itemize}
+
+\appendix
+
+\section{Data coverage by asset}\label{app:A}
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0723}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.1185}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.1185}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0630}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0908}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0934}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0927}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0927}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0960}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0855}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0766}}@{}}
+\caption{Coverage and missing minutes by asset. Missing \% is the share of grid minutes with no raw bar. Spread is (ask $-$ bid) / mid. The last column is the share of five-minute forward windows with zero realised volatility.}\label{tab:14}\\
+\toprule
+\textbf{Asset} & \textbf{First bar} & \textbf{Last bar} & \textbf{Days} & \textbf{Minutes} & \textbf{Trade missing \%} & \textbf{Bid missing \%} & \textbf{Ask missing \%} & \textbf{Longest trade gap (min)} & \textbf{Median spread (bp)} & \textbf{Zero RV, $H = 5$ (\%)} \\
+\midrule
+\endfirsthead
+\multicolumn{11}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Asset} & \textbf{First bar} & \textbf{Last bar} & \textbf{Days} & \textbf{Minutes} & \textbf{Trade missing \%} & \textbf{Bid missing \%} & \textbf{Ask missing \%} & \textbf{Longest trade gap (min)} & \textbf{Median spread (bp)} & \textbf{Zero RV, $H = 5$ (\%)} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+ABR & 2021-02-01 & 2021-08-13 & 136 & 53,176 & 6.17 & 2.93 & 2.88 & 5 & 5.8 & 0.30 \\
+AMZN & 2021-01-04 & 2021-07-13 & 132 & 51,611 & 0.87 & 0.00 & 0.00 & 3 & 4.2 & 0.00 \\
+ASML & 2021-02-01 & 2021-08-13 & 136 & 53,175 & 13.21 & 0.44 & 0.52 & 9 & 7.5 & 0.22 \\
+BA & 2021-01-11 & 2021-07-23 & 133 & 52,003 & 0.01 & 0.01 & 0.01 & 5 & 2.1 & 0.00 \\
+COIN & 2021-04-14 & 2021-08-13 & 86 & 33,390 & 0.47 & 0.07 & 0.04 & 2 & 9.6 & 0.00 \\
+GS & 2021-01-11 & 2021-07-23 & 133 & 52,003 & 0.25 & 0.01 & 0.01 & 5 & 4.1 & 0.00 \\
+NET & 2021-01-04 & 2021-07-13 & 132 & 51,595 & 0.15 & 0.03 & 0.03 & 5 & 8.4 & 0.00 \\
+NFLX & 2021-02-01 & 2021-08-13 & 136 & 53,175 & 0.53 & 0.00 & 0.00 & 2 & 4.1 & 0.00 \\
+NIO & 2021-01-11 & 2021-07-23 & 135 & 52,785 & 0.02 & 0.01 & 0.01 & 5 & 2.5 & 0.00 \\
+NKE & 2021-01-11 & 2021-07-26 & 136 & 53,162 & 0.01 & 0.01 & 0.01 & 5 & 1.9 & 0.00 \\
+NVDA & 2021-01-04 & 2021-07-15 & 134 & 52,393 & 0.20 & 0.00 & 0.00 & 1 & 3.9 & 0.00 \\
+TGP & 2021-02-01 & 2021-08-13 & 136 & 53,176 & 60.99 & 47.61 & 48.53 & 31 & 26.4 & 20.88 \\
+TSLA & 2021-01-04 & 2021-07-13 & 132 & 51,601 & 0.21 & 0.00 & 0.00 & 1 & 2.9 & 0.00 \\
+UAL & 2021-01-11 & 2021-07-23 & 133 & 52,002 & 0.19 & 0.00 & 0.00 & 1 & 2.0 & 0.00 \\
+UBS & 2021-02-01 & 2021-08-13 & 136 & 53,176 & 5.95 & 0.29 & 0.35 & 6 & 6.4 & 1.27 \\
+USX & 2021-01-04 & 2021-07-13 & 132 & 51,599 & 45.27 & 31.14 & 30.69 & 23 & 38.3 & 10.67 \\
+ZNGA & 2021-01-11 & 2021-07-23 & 135 & 52,784 & 0.20 & 0.03 & 0.07 & 1 & 9.6 & 0.73 \\
+\end{longtable}
+\endgroup
+
+\clearpage
+\section{Feature definitions}\label{app:B}
+
+A family with several windows contributes one feature per window, named family\_window (for example logrv\_30). Rolling windows run across days and never include the overnight gap; same-minute profiles use previous days only.
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2015}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1197}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1921}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4867}}@{}}
+\caption{Price and volatility block: 107 features.}\label{tab:15}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+ret & 6 & 1, 5, 15, 30, 60, 120 & Cumulative log return over the window (overnight gap excluded) \\
+rv & 6 & 1, 5, 15, 30, 60, 120 & Realised volatility over the window (may run into the previous day) \\
+logrv & 6 & 1, 5, 15, 30, 60, 120 & log(rv + 1e-6) \\
+absret\_mean & 5 & 5, 15, 30, 60, 120 & Mean absolute one-minute return \\
+rv\_sess & 4 & 5, 15, 30, 60 & Realised volatility using today's bars only (window truncated at the open) \\
+logrv\_sess & 4 & 5, 15, 30, 60 & log(rv\_sess + 1e-6) \\
+hl\_mean & 6 & 1, 5, 15, 30, 60, 120 & Mean of the bars' log(high / low); window 1 is the current bar \\
+parkinson & 5 & 5, 15, 30, 60, 120 & Parkinson range-based volatility \\
+dist\_high & 5 & 5, 15, 30, 60, 120 & log(close / highest price in the window) \\
+dist\_low & 5 & 5, 15, 30, 60, 120 & log(close / lowest price in the window) \\
+range\_pos & 5 & 5, 15, 30, 60, 120 & Position of the close inside the window's high--low range (0 to 1) \\
+volratio\_5\_30 & 1 & -- & logrv\_5 $-$ logrv\_30 \\
+volratio\_15\_60 & 1 & -- & logrv\_15 $-$ logrv\_60 \\
+volratio\_5\_60 & 1 & -- & logrv\_5 $-$ logrv\_60 \\
+volratio\_30\_120 & 1 & -- & logrv\_30 $-$ logrv\_120 \\
+downside & 5 & 5, 15, 30, 60, 120 & Share of the window's variance that comes from negative returns \\
+rv\_since\_open & 1 & -- & Realised volatility since today's open \\
+ret\_since\_open & 1 & -- & log(close / today's open) \\
+absret\_tod & 1 & -- & Mean absolute return at the same minute on previous days (intraday volatility profile) \\
+jump & 5 & 5, 15, 30, 60, 120 & Jump share of variance: max(RV $-$ bipower variation, 0) / RV \\
+logrsv\_neg & 5 & 5, 15, 30, 60, 120 & log square root of the negative semivariance \\
+logrsv\_pos & 5 & 5, 15, 30, 60, 120 & log square root of the positive semivariance \\
+signed\_jump & 5 & 5, 15, 30, 60, 120 & (positive $-$ negative semivariance) / RV \\
+rq\_ratio & 5 & 5, 15, 30, 60, 120 & sqrt(realised quarticity) / RV, the measurement error of RV \\
+gk & 5 & 5, 15, 30, 60, 120 & Garman--Klass volatility \\
+absret\_rel\_tod & 5 & 5, 15, 30, 60, 120 & Deseasonalised volatility: log(absret\_mean) $-$ log(its same-minute historical mean) \\
+tod\_rvfwd\_5 & 1 & -- & Root mean square of forward 5-minute RV at the same minute on previous days \\
+tod\_rvfwd\_15 & 1 & -- & Same, forward 15-minute RV \\
+tod\_rvfwd\_30 & 1 & -- & Same, forward 30-minute RV \\
+\end{longtable}
+\endgroup
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2015}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1197}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1890}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4898}}@{}}
+\caption{Trade activity block: 36 features.}\label{tab:16}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+log\_volume & 1 & -- & log(1 + volume) of the bar \\
+log\_value & 1 & -- & log(1 + traded value) \\
+log\_ticks & 1 & -- & log(1 + number of trades) \\
+logvol\_mean & 5 & 5, 15, 30, 60, 120 & Mean log volume \\
+logticks\_mean & 5 & 5, 15, 30, 60, 120 & Mean log number of trades \\
+logvalue\_mean & 5 & 5, 15, 30, 60, 120 & Mean log traded value \\
+logvol\_std & 5 & 5, 15, 30, 60, 120 & Standard deviation of log volume \\
+logticks\_std & 5 & 5, 15, 30, 60, 120 & Standard deviation of log number of trades \\
+vol\_accel & 1 & -- & Volume acceleration: 5-minute mean $-$ 30-minute mean \\
+ticks\_accel & 1 & -- & Trade-count acceleration: 5-minute mean $-$ 30-minute mean \\
+trade\_size & 1 & -- & log(1 + average trade size) \\
+volume\_tod\_z & 1 & -- & Volume z-score against the same minute on previous days \\
+ticks\_tod\_z & 1 & -- & Trade-count z-score against the same minute on previous days \\
+trade\_filled & 1 & -- & Flag: no trade in this minute (price is forward-filled) \\
+fill\_frac & 1 & 30 & Share of the last 30 minutes with no trade \\
+min\_since\_trade & 1 & -- & Minutes since the last real trade (capped at 120) \\
+\end{longtable}
+\endgroup
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.0963}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1197}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1974}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.5867}}@{}}
+\caption{Liquidity block: 9 features.}\label{tab:17}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+amihud & 5 & 5, 15, 30, 60, 120 & Amihud illiquidity: mean of absolute return / traded value (log) \\
+roll & 4 & 15, 30, 60, 120 & Roll implied spread: 2$\cdot$sqrt(max($-$cov(r(t), r(t$-$1)), 0)) \\
+\end{longtable}
+\endgroup
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2249}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1197}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1904}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4651}}@{}}
+\caption{Quote block: 52 features.}\label{tab:18}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+rel\_spread & 1 & -- & Relative spread (ask $-$ bid) / mid \\
+log\_spread & 1 & -- & log(rel\_spread + 1e-6) \\
+spread\_chg & 1 & -- & One-minute change in the relative spread \\
+spread\_mean & 5 & 5, 15, 30, 60, 120 & Mean relative spread \\
+spread\_std & 5 & 5, 15, 30, 60, 120 & Standard deviation of the relative spread \\
+spread\_rel\_norm & 1 & -- & Relative spread / its own 30-minute mean \\
+mid\_ret & 6 & 1, 5, 15, 30, 60, 120 & Cumulative log return of the mid quote \\
+mid\_rv & 5 & 5, 15, 30, 60, 120 & Realised volatility of the mid quote \\
+size\_imb & 1 & -- & Quote size imbalance (bid $-$ ask) / (bid + ask) \\
+tick\_imb & 1 & -- & Quote update imbalance, bid against ask \\
+size\_imb\_mean & 5 & 5, 15, 30, 60, 120 & Mean quote size imbalance \\
+tick\_imb\_mean & 5 & 5, 15, 30, 60, 120 & Mean quote update imbalance \\
+log\_quote\_size & 1 & -- & log(1 + bid size + ask size) \\
+log\_quote\_ticks & 1 & -- & log(1 + number of quote updates) \\
+quote\_ticks\_mean & 5 & 5, 15, 30, 60, 120 & Mean log number of quote updates \\
+quote\_ticks\_accel & 1 & -- & Quote update acceleration: 5-minute mean $-$ 30-minute mean \\
+trade\_quote\_ratio & 1 & -- & Trades relative to quote updates (log difference) \\
+spread\_pos & 1 & -- & Position of the trade price inside the spread, (trade $-$ mid) / half-spread, clipped to $\pm$5 \\
+eff\_half\_spread & 1 & -- & Effective half-spread: absolute (trade $-$ mid) / mid \\
+quote\_filled & 1 & -- & Flag: bid or ask is forward-filled in this minute \\
+quote\_fill\_frac & 1 & 30 & Share of the last 30 minutes with a missing quote \\
+quote\_locked & 1 & -- & Flag: bid equals ask \\
+quote\_repaired & 1 & -- & Flag: crossed quote was repaired \\
+\end{longtable}
+\endgroup
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1314}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1197}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2068}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.5421}}@{}}
+\caption{Order flow block: 33 features.}\label{tab:19}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+ofi & 6 & 1, 5, 15, 30, 60, 120 & Order flow imbalance (minute-bar approximation of Cont, Kukanov and Stoikov), scaled by average depth \\
+ofi\_abs & 5 & 5, 15, 30, 60, 120 & Absolute order flow imbalance \\
+queue\_imb & 1 & -- & Queue imbalance (mean bid size $-$ mean ask size) / their sum \\
+micro\_dev & 1 & -- & (microprice $-$ mid) / mid \\
+tfi & 5 & 5, 15, 30, 60, 120 & Trade flow imbalance: quote-rule signed volume / total volume \\
+tfi\_abs & 5 & 5, 15, 30, 60, 120 & Absolute trade flow imbalance \\
+bvc\_imb & 5 & 5, 15, 30, 60, 120 & Bulk volume classification buy--sell imbalance \\
+vpin & 5 & 5, 15, 30, 60, 120 & VPIN-style intensity: sum of absolute (buy $-$ sell) / total volume \\
+\end{longtable}
+\endgroup
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2483}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1197}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1711}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4609}}@{}}
+\caption{Daily, overnight and extended hours block: 20 features.}\label{tab:20}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+prev\_day\_rv & 1 & -- & Previous day's full-session realised volatility \\
+prev\_day\_rv\_last30 & 1 & -- & Previous day's realised volatility in its last 30 minutes \\
+prev\_5d\_rv & 1 & -- & Mean daily realised volatility over the previous 5 days \\
+prev\_22d\_rv & 1 & -- & Mean daily realised volatility over the previous 22 days (the monthly HAR term) \\
+prev\_day\_ret & 1 & -- & Previous day's open-to-close return \\
+prev\_day\_range & 1 & -- & Previous day's log(high / low) \\
+prev\_day\_logvol & 1 & -- & Previous day's log total volume \\
+prev\_5d\_logvol & 1 & -- & Mean log total volume over the previous 5 days \\
+prev\_day\_spread & 1 & -- & Previous day's mean relative spread \\
+prev\_day\_fill\_frac & 1 & -- & Previous day's share of minutes with no trade \\
+overnight\_gap & 1 & -- & Overnight gap log(today's open / previous close); zero until today's first trade \\
+abs\_overnight\_gap & 1 & -- & Absolute overnight gap \\
+gap\_over\_prev\_rv & 1 & -- & Absolute overnight gap / previous day's realised volatility \\
+pm\_quote\_minutes & 1 & -- & Pre-market (04:00--09:29) minutes with a quote, today \\
+pm\_quote\_ticks & 1 & -- & Pre-market quote updates, today (log) \\
+pm\_spread\_median & 1 & -- & Pre-market median relative spread, today \\
+pm\_mid\_ret & 1 & -- & Last valid pre-market mid against the previous close (log return) \\
+pm\_mid\_range & 1 & -- & Pre-market log(highest mid / lowest mid) \\
+prev\_ah\_quote\_ticks & 1 & -- & Previous day's after-hours quote updates (log) \\
+prev\_ah\_mid\_ret & 1 & -- & Previous day's last valid after-hours mid against that day's close (log return) \\
+\end{longtable}
+\endgroup
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1899}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1197}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2256}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4649}}@{}}
+\caption{Cross-asset block: 17 features.}\label{tab:21}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+mkt\_ret & 6 & 1, 5, 15, 30, 60, 120 & Mean return of the other assets over the window \\
+mkt\_absret\_1 & 1 & -- & Mean absolute one-minute return of the other assets \\
+mkt\_logrv & 5 & 5, 15, 30, 60, 120 & Mean logrv of the other assets \\
+mkt\_log\_spread & 1 & -- & Mean log spread of the other assets \\
+mkt\_vol\_tod\_z & 1 & -- & Mean volume z-score of the other assets \\
+excess\_ret\_1 & 1 & -- & Own one-minute return $-$ market return \\
+rel\_logrv\_15 & 1 & -- & Own logrv\_15 $-$ market logrv\_15 \\
+mkt\_n\_assets & 1 & -- & Number of other assets with data in this minute \\
+\end{longtable}
+\endgroup
+
+\begingroup\small
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1905}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1200}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2256}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4602}}@{}}
+\caption{Calendar block: 11 features.}\label{tab:22}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Family} & \textbf{Features} & \textbf{Windows (minutes)} & \textbf{Definition} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+min\_since\_open & 1 & -- & Minutes since the open \\
+min\_to\_close & 1 & -- & Minutes to the close \\
+day\_of\_week & 1 & -- & Day of week (0 = Monday) \\
+tod\_sin\_1 & 1 & -- & Time of day, first harmonic (sine) \\
+tod\_cos\_1 & 1 & -- & Time of day, first harmonic (cosine) \\
+tod\_sin\_2 & 1 & -- & Second harmonic (sine) \\
+tod\_cos\_2 & 1 & -- & Second harmonic (cosine) \\
+tod\_sin\_3 & 1 & -- & Third harmonic (sine) \\
+tod\_cos\_3 & 1 & -- & Third harmonic (cosine) \\
+is\_open\_30 & 1 & -- & Flag: first 30 minutes of the session \\
+is\_close\_30 & 1 & -- & Flag: last 30 minutes of the session \\
+\end{longtable}
+\endgroup
+
+\clearpage
+\section{All metrics for every model and training set-up}\label{app:C}
+
+Mean of four validation folds. $R^2$ vs baseline within asset and Spearman within asset are computed per asset and then averaged. pooled+id+norm is the static per-asset standardisation; it is not evaluated on COIN in the April fold. pooled+id+rollz is the rolling-standardisation control; it excludes COIN's first 22 trading days.
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1646}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1370}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0723}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0723}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0898}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1092}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1000}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1187}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1361}}@{}}
+\caption{All metrics, $H = 5$.}\label{tab:23}\\
+\toprule
+\textbf{Pipeline} & \textbf{Model} & \textbf{RMSE} & \textbf{MAE} & \textbf{$R^2$ vs base} & \textbf{QLIKE} & \textbf{Spearman} & \textbf{$R^2$ vs base, within asset} & \textbf{Spearman, within asset} \\
+\midrule
+\endfirsthead
+\multicolumn{9}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Pipeline} & \textbf{Model} & \textbf{RMSE} & \textbf{MAE} & \textbf{$R^2$ vs base} & \textbf{QLIKE} & \textbf{Spearman} & \textbf{$R^2$ vs base, within asset} & \textbf{Spearman, within asset} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+-- & baseline & 0.777 & 0.510 & 0.000 & 19.227 & 0.581 & 0.000 & 0.456 \\
+per\_asset & lasso & 0.572 & 0.383 & 0.460 & 0.673 & 0.714 & 0.447 & 0.605 \\
+per\_asset & lasso\_sparse & 0.575 & 0.384 & 0.455 & 0.656 & 0.715 & 0.442 & 0.604 \\
+per\_asset & ols\_all & 0.923 & 0.551 & $-$0.700 & 14733.661 & 0.575 & $-$0.991 & 0.536 \\
+per\_asset & ols\_pool & 0.573 & 0.384 & 0.459 & 0.700 & 0.711 & 0.445 & 0.603 \\
+per\_asset & ridge\_all & 0.572 & 0.383 & 0.460 & 0.682 & 0.713 & 0.447 & 0.606 \\
+per\_asset & ridge\_pool & 0.573 & 0.384 & 0.459 & 0.692 & 0.712 & 0.446 & 0.604 \\
+pooled & lasso & 0.570 & 0.383 & 0.463 & 0.708 & 0.718 & 0.450 & 0.609 \\
+pooled & lasso\_sparse & 0.573 & 0.384 & 0.457 & 0.692 & 0.716 & 0.443 & 0.606 \\
+pooled & ols\_all & 0.570 & 0.383 & 0.462 & 0.714 & 0.717 & 0.449 & 0.609 \\
+pooled & ols\_pool & 0.571 & 0.384 & 0.460 & 0.719 & 0.716 & 0.445 & 0.607 \\
+pooled & ridge\_all & 0.570 & 0.383 & 0.463 & 0.707 & 0.718 & 0.450 & 0.609 \\
+pooled & ridge\_pool & 0.571 & 0.384 & 0.459 & 0.715 & 0.716 & 0.445 & 0.607 \\
+pooled+id & lasso & 0.570 & 0.382 & 0.463 & 0.700 & 0.719 & 0.450 & 0.610 \\
+pooled+id & lasso\_sparse & 0.573 & 0.384 & 0.457 & 0.686 & 0.717 & 0.444 & 0.607 \\
+pooled+id & ols\_all & 0.570 & 0.383 & 0.462 & 0.708 & 0.718 & 0.448 & 0.609 \\
+pooled+id & ols\_pool & 0.571 & 0.384 & 0.461 & 0.706 & 0.716 & 0.447 & 0.608 \\
+pooled+id & ridge\_all & 0.570 & 0.382 & 0.463 & 0.700 & 0.718 & 0.450 & 0.610 \\
+pooled+id & ridge\_pool & 0.571 & 0.383 & 0.460 & 0.701 & 0.717 & 0.447 & 0.608 \\
+pooled+id+norm & lasso & 0.572 & 0.382 & 0.460 & 0.672 & 0.716 & 0.448 & 0.607 \\
+pooled+id+norm & lasso\_sparse & 0.576 & 0.384 & 0.454 & 0.643 & 0.715 & 0.441 & 0.607 \\
+pooled+id+norm & ols\_all & 0.572 & 0.383 & 0.460 & 0.681 & 0.715 & 0.448 & 0.606 \\
+pooled+id+norm & ols\_pool & 0.574 & 0.384 & 0.457 & 0.671 & 0.714 & 0.443 & 0.606 \\
+pooled+id+norm & ridge\_all & 0.572 & 0.383 & 0.460 & 0.678 & 0.715 & 0.448 & 0.607 \\
+pooled+id+norm & ridge\_pool & 0.574 & 0.384 & 0.457 & 0.667 & 0.714 & 0.443 & 0.606 \\
+pooled+id+rollz & lasso & 0.576 & 0.387 & 0.456 & 0.706 & 0.711 & 0.438 & 0.603 \\
+pooled+id+rollz & lasso\_sparse & 0.579 & 0.388 & 0.450 & 0.689 & 0.713 & 0.432 & 0.602 \\
+pooled+id+rollz & ols\_all & 0.576 & 0.387 & 0.454 & 0.709 & 0.709 & 0.436 & 0.602 \\
+pooled+id+rollz & ols\_pool & 0.577 & 0.389 & 0.453 & 0.720 & 0.709 & 0.432 & 0.600 \\
+pooled+id+rollz & ridge\_all & 0.576 & 0.387 & 0.455 & 0.700 & 0.712 & 0.438 & 0.604 \\
+pooled+id+rollz & ridge\_pool & 0.577 & 0.389 & 0.453 & 0.709 & 0.710 & 0.433 & 0.601 \\
+\end{longtable}
+\endgroup
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1646}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1370}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0723}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0723}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0919}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0908}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1000}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1282}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1429}}@{}}
+\caption{All metrics, $H = 15$.}\label{tab:24}\\
+\toprule
+\textbf{Pipeline} & \textbf{Model} & \textbf{RMSE} & \textbf{MAE} & \textbf{$R^2$ vs base} & \textbf{QLIKE} & \textbf{Spearman} & \textbf{$R^2$ vs base, within asset} & \textbf{Spearman, within asset} \\
+\midrule
+\endfirsthead
+\multicolumn{9}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Pipeline} & \textbf{Model} & \textbf{RMSE} & \textbf{MAE} & \textbf{$R^2$ vs base} & \textbf{QLIKE} & \textbf{Spearman} & \textbf{$R^2$ vs base, within asset} & \textbf{Spearman, within asset} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+-- & baseline & 0.430 & 0.300 & 0.000 & 2.510 & 0.783 & 0.000 & 0.648 \\
+per\_asset & lasso & 0.331 & 0.230 & 0.410 & 0.206 & 0.850 & 0.396 & 0.730 \\
+per\_asset & lasso\_sparse & 0.332 & 0.231 & 0.403 & 0.205 & 0.849 & 0.391 & 0.729 \\
+per\_asset & ols\_all & 0.592 & 0.369 & $-$1.695 & 156.391 & 0.706 & $-$1.721 & 0.635 \\
+per\_asset & ols\_pool & 0.332 & 0.231 & 0.404 & 0.214 & 0.847 & 0.386 & 0.726 \\
+per\_asset & ridge\_all & 0.330 & 0.229 & 0.411 & 0.206 & 0.851 & 0.399 & 0.731 \\
+per\_asset & ridge\_pool & 0.330 & 0.229 & 0.413 & 0.207 & 0.850 & 0.398 & 0.730 \\
+pooled & lasso & 0.325 & 0.226 & 0.429 & 0.211 & 0.855 & 0.418 & 0.737 \\
+pooled & lasso\_sparse & 0.326 & 0.227 & 0.425 & 0.213 & 0.854 & 0.412 & 0.735 \\
+pooled & ols\_all & 0.326 & 0.226 & 0.427 & 0.211 & 0.855 & 0.416 & 0.736 \\
+pooled & ols\_pool & 0.326 & 0.226 & 0.427 & 0.212 & 0.854 & 0.414 & 0.736 \\
+pooled & ridge\_all & 0.325 & 0.226 & 0.429 & 0.210 & 0.855 & 0.417 & 0.737 \\
+pooled & ridge\_pool & 0.326 & 0.227 & 0.426 & 0.213 & 0.854 & 0.413 & 0.736 \\
+pooled+id & lasso & 0.325 & 0.226 & 0.430 & 0.211 & 0.856 & 0.418 & 0.738 \\
+pooled+id & lasso\_sparse & 0.326 & 0.227 & 0.426 & 0.212 & 0.855 & 0.414 & 0.736 \\
+pooled+id & ols\_all & 0.326 & 0.226 & 0.426 & 0.210 & 0.855 & 0.415 & 0.737 \\
+pooled+id & ols\_pool & 0.326 & 0.226 & 0.427 & 0.213 & 0.855 & 0.414 & 0.737 \\
+pooled+id & ridge\_all & 0.325 & 0.226 & 0.428 & 0.211 & 0.855 & 0.416 & 0.737 \\
+pooled+id & ridge\_pool & 0.326 & 0.226 & 0.428 & 0.212 & 0.855 & 0.415 & 0.737 \\
+pooled+id+norm & lasso & 0.326 & 0.227 & 0.425 & 0.206 & 0.853 & 0.413 & 0.735 \\
+pooled+id+norm & lasso\_sparse & 0.328 & 0.228 & 0.419 & 0.206 & 0.852 & 0.404 & 0.735 \\
+pooled+id+norm & ols\_all & 0.327 & 0.227 & 0.423 & 0.207 & 0.852 & 0.412 & 0.734 \\
+pooled+id+norm & ols\_pool & 0.328 & 0.228 & 0.421 & 0.207 & 0.852 & 0.408 & 0.733 \\
+pooled+id+norm & ridge\_all & 0.327 & 0.227 & 0.424 & 0.206 & 0.853 & 0.412 & 0.735 \\
+pooled+id+norm & ridge\_pool & 0.328 & 0.228 & 0.421 & 0.207 & 0.852 & 0.408 & 0.734 \\
+pooled+id+rollz & lasso & 0.330 & 0.231 & 0.412 & 0.224 & 0.848 & 0.388 & 0.730 \\
+pooled+id+rollz & lasso\_sparse & 0.332 & 0.232 & 0.405 & 0.226 & 0.847 & 0.379 & 0.729 \\
+pooled+id+rollz & ols\_all & 0.331 & 0.231 & 0.409 & 0.224 & 0.847 & 0.384 & 0.730 \\
+pooled+id+rollz & ols\_pool & 0.332 & 0.232 & 0.406 & 0.229 & 0.847 & 0.378 & 0.728 \\
+pooled+id+rollz & ridge\_all & 0.330 & 0.231 & 0.412 & 0.223 & 0.848 & 0.389 & 0.731 \\
+pooled+id+rollz & ridge\_pool & 0.331 & 0.232 & 0.408 & 0.225 & 0.847 & 0.382 & 0.729 \\
+\end{longtable}
+\endgroup
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1646}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1370}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0723}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0723}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0929}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.0815}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1000}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1330}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 16\tabcolsep) * \real{0.1464}}@{}}
+\caption{All metrics, $H = 30$.}\label{tab:25}\\
+\toprule
+\textbf{Pipeline} & \textbf{Model} & \textbf{RMSE} & \textbf{MAE} & \textbf{$R^2$ vs base} & \textbf{QLIKE} & \textbf{Spearman} & \textbf{$R^2$ vs base, within asset} & \textbf{Spearman, within asset} \\
+\midrule
+\endfirsthead
+\multicolumn{9}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Pipeline} & \textbf{Model} & \textbf{RMSE} & \textbf{MAE} & \textbf{$R^2$ vs base} & \textbf{QLIKE} & \textbf{Spearman} & \textbf{$R^2$ vs base, within asset} & \textbf{Spearman, within asset} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+-- & baseline & 0.335 & 0.251 & 0.000 & 0.389 & 0.839 & 0.000 & 0.709 \\
+per\_asset & lasso & 0.254 & 0.188 & 0.421 & 0.137 & 0.887 & 0.423 & 0.767 \\
+per\_asset & lasso\_sparse & 0.255 & 0.189 & 0.417 & 0.137 & 0.887 & 0.418 & 0.767 \\
+per\_asset & ols\_all & 0.470 & 0.313 & $-$1.734 & 11.236 & 0.766 & $-$1.463 & 0.646 \\
+per\_asset & ols\_pool & 0.257 & 0.190 & 0.410 & 0.143 & 0.884 & 0.408 & 0.761 \\
+per\_asset & ridge\_all & 0.254 & 0.188 & 0.423 & 0.136 & 0.888 & 0.425 & 0.767 \\
+per\_asset & ridge\_pool & 0.254 & 0.188 & 0.425 & 0.137 & 0.888 & 0.423 & 0.767 \\
+pooled & lasso & 0.247 & 0.182 & 0.457 & 0.136 & 0.893 & 0.456 & 0.775 \\
+pooled & lasso\_sparse & 0.248 & 0.182 & 0.453 & 0.139 & 0.892 & 0.451 & 0.774 \\
+pooled & ols\_all & 0.248 & 0.182 & 0.452 & 0.137 & 0.893 & 0.453 & 0.773 \\
+pooled & ols\_pool & 0.247 & 0.182 & 0.454 & 0.137 & 0.893 & 0.454 & 0.775 \\
+pooled & ridge\_all & 0.247 & 0.182 & 0.456 & 0.137 & 0.893 & 0.455 & 0.775 \\
+pooled & ridge\_pool & 0.248 & 0.182 & 0.454 & 0.137 & 0.893 & 0.453 & 0.775 \\
+pooled+id & lasso & 0.247 & 0.182 & 0.456 & 0.137 & 0.894 & 0.456 & 0.776 \\
+pooled+id & lasso\_sparse & 0.247 & 0.182 & 0.455 & 0.138 & 0.893 & 0.454 & 0.775 \\
+pooled+id & ols\_all & 0.248 & 0.183 & 0.451 & 0.136 & 0.894 & 0.452 & 0.776 \\
+pooled+id & ols\_pool & 0.248 & 0.182 & 0.453 & 0.138 & 0.894 & 0.453 & 0.776 \\
+pooled+id & ridge\_all & 0.247 & 0.182 & 0.455 & 0.137 & 0.894 & 0.455 & 0.776 \\
+pooled+id & ridge\_pool & 0.248 & 0.182 & 0.454 & 0.138 & 0.894 & 0.454 & 0.775 \\
+pooled+id+norm & lasso & 0.248 & 0.183 & 0.449 & 0.134 & 0.892 & 0.449 & 0.774 \\
+pooled+id+norm & lasso\_sparse & 0.250 & 0.185 & 0.442 & 0.135 & 0.891 & 0.440 & 0.774 \\
+pooled+id+norm & ols\_all & 0.249 & 0.183 & 0.448 & 0.134 & 0.892 & 0.449 & 0.773 \\
+pooled+id+norm & ols\_pool & 0.249 & 0.184 & 0.446 & 0.135 & 0.891 & 0.444 & 0.773 \\
+pooled+id+norm & ridge\_all & 0.248 & 0.183 & 0.449 & 0.134 & 0.892 & 0.449 & 0.774 \\
+pooled+id+norm & ridge\_pool & 0.249 & 0.184 & 0.445 & 0.135 & 0.891 & 0.443 & 0.773 \\
+pooled+id+rollz & lasso & 0.252 & 0.186 & 0.433 & 0.148 & 0.887 & 0.421 & 0.768 \\
+pooled+id+rollz & lasso\_sparse & 0.253 & 0.187 & 0.426 & 0.150 & 0.887 & 0.411 & 0.767 \\
+pooled+id+rollz & ols\_all & 0.252 & 0.186 & 0.430 & 0.147 & 0.886 & 0.418 & 0.769 \\
+pooled+id+rollz & ols\_pool & 0.253 & 0.187 & 0.427 & 0.151 & 0.887 & 0.413 & 0.767 \\
+pooled+id+rollz & ridge\_all & 0.251 & 0.186 & 0.434 & 0.147 & 0.888 & 0.422 & 0.769 \\
+pooled+id+rollz & ridge\_pool & 0.253 & 0.187 & 0.428 & 0.148 & 0.887 & 0.414 & 0.767 \\
+\end{longtable}
+\endgroup
+
+\clearpage
+\section{Step-by-step and drop-one-block results for every set-up}\label{app:D}
+
+$R^2$ vs baseline. In each feature subset and each fold the penalties are re-chosen inside the training window. ``$-$ block'' removes one block from the full set; ``+ block'' adds blocks cumulatively in the order shown. The ols column is OLS on the features Lasso keeps inside that subset. Feature counts are for the pooled pipeline; pooled+id and pooled+id+norm additionally always keep the 16 asset dummies.
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.1869}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0539}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0844}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0844}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0763}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0804}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0804}}@{}}
+\caption{Block ablation, per\_asset.}\label{tab:26}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endfirsthead
+\multicolumn{11}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Trailing log RV at H only & 1 & 0.306 & 0.306 & 0.309 & 0.196 & 0.192 & 0.202 & 0.221 & 0.224 & 0.230 \\
+HAR (log RV 5, 30, 120) & 3 & 0.414 & 0.414 & 0.415 & 0.298 & 0.301 & 0.303 & 0.256 & 0.265 & 0.267 \\
+Price and volatility & 107 & 0.453 & 0.453 & 0.452 & 0.393 & 0.393 & 0.390 & 0.399 & 0.396 & 0.393 \\
++ daily & 127 & 0.451 & 0.451 & 0.449 & 0.328 & 0.381 & 0.297 & 0.353 & 0.379 & 0.287 \\
++ calendar & 138 & 0.451 & 0.453 & 0.446 & 0.371 & 0.385 & 0.343 & 0.339 & 0.383 & 0.204 \\
++ activity & 174 & 0.455 & 0.455 & 0.453 & 0.390 & 0.392 & 0.387 & 0.391 & 0.397 & 0.382 \\
++ liquidity & 183 & 0.455 & 0.456 & 0.454 & 0.390 & 0.392 & 0.387 & 0.391 & 0.396 & 0.382 \\
++ cross & 200 & 0.459 & 0.460 & 0.458 & 0.404 & 0.407 & 0.395 & 0.417 & 0.418 & 0.394 \\
++ quote & 252 & 0.461 & 0.460 & 0.458 & 0.409 & 0.412 & 0.387 & 0.421 & 0.424 & 0.411 \\
+All features (+ order flow) & 285 & 0.460 & 0.460 & 0.458 & 0.410 & 0.411 & 0.401 & 0.421 & 0.422 & 0.411 \\
+$-$ price & 178 & 0.454 & 0.453 & 0.452 & 0.390 & 0.387 & 0.380 & 0.386 & 0.386 & 0.370 \\
+$-$ daily & 265 & 0.461 & 0.460 & 0.459 & 0.411 & 0.409 & 0.406 & 0.421 & 0.416 & 0.411 \\
+$-$ calendar & 274 & 0.458 & 0.458 & 0.455 & 0.406 & 0.408 & 0.397 & 0.419 & 0.419 & 0.411 \\
+$-$ activity & 249 & 0.459 & 0.458 & 0.455 & 0.408 & 0.409 & 0.400 & 0.418 & 0.421 & 0.392 \\
+$-$ liquidity & 276 & 0.460 & 0.460 & 0.458 & 0.409 & 0.411 & 0.391 & 0.419 & 0.423 & 0.405 \\
+$-$ cross & 268 & 0.457 & 0.457 & 0.454 & 0.398 & 0.401 & 0.390 & 0.401 & 0.401 & 0.378 \\
+$-$ quote & 233 & 0.459 & 0.459 & 0.458 & 0.405 & 0.406 & 0.395 & 0.417 & 0.417 & 0.395 \\
+$-$ order flow & 252 & 0.461 & 0.460 & 0.458 & 0.409 & 0.412 & 0.387 & 0.421 & 0.424 & 0.411 \\
+Trade data only & 152 & 0.454 & 0.456 & 0.454 & 0.395 & 0.392 & 0.393 & 0.395 & 0.395 & 0.391 \\
+Trade + quote + order flow & 237 & 0.455 & 0.455 & 0.453 & 0.396 & 0.396 & 0.391 & 0.398 & 0.395 & 0.394 \\
+\end{longtable}
+\endgroup
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.1869}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0539}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0844}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0844}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0763}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0804}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0804}}@{}}
+\caption{Block ablation, pooled.}\label{tab:27}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endfirsthead
+\multicolumn{11}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Trailing log RV at H only & 1 & 0.106 & 0.109 & 0.111 & 0.110 & 0.111 & 0.113 & 0.170 & 0.171 & 0.171 \\
+HAR (log RV 5, 30, 120) & 3 & 0.379 & 0.379 & 0.379 & 0.280 & 0.282 & 0.281 & 0.219 & 0.221 & 0.221 \\
+Price and volatility & 107 & 0.448 & 0.448 & 0.448 & 0.396 & 0.396 & 0.396 & 0.403 & 0.403 & 0.402 \\
++ daily & 127 & 0.453 & 0.453 & 0.452 & 0.402 & 0.402 & 0.402 & 0.416 & 0.414 & 0.416 \\
++ calendar & 138 & 0.455 & 0.455 & 0.455 & 0.409 & 0.409 & 0.408 & 0.424 & 0.423 & 0.424 \\
++ activity & 174 & 0.458 & 0.459 & 0.458 & 0.412 & 0.412 & 0.412 & 0.429 & 0.429 & 0.428 \\
++ liquidity & 183 & 0.458 & 0.458 & 0.458 & 0.412 & 0.412 & 0.412 & 0.429 & 0.429 & 0.428 \\
++ cross & 200 & 0.461 & 0.461 & 0.461 & 0.422 & 0.421 & 0.421 & 0.446 & 0.446 & 0.445 \\
++ quote & 252 & 0.463 & 0.463 & 0.463 & 0.428 & 0.428 & 0.427 & 0.456 & 0.454 & 0.452 \\
+All features (+ order flow) & 285 & 0.463 & 0.463 & 0.463 & 0.429 & 0.429 & 0.427 & 0.458 & 0.456 & 0.455 \\
+$-$ price & 178 & 0.455 & 0.455 & 0.455 & 0.407 & 0.406 & 0.406 & 0.419 & 0.419 & 0.418 \\
+$-$ daily & 265 & 0.463 & 0.462 & 0.462 & 0.427 & 0.427 & 0.426 & 0.452 & 0.452 & 0.451 \\
+$-$ calendar & 274 & 0.462 & 0.462 & 0.462 & 0.425 & 0.425 & 0.423 & 0.451 & 0.450 & 0.448 \\
+$-$ activity & 249 & 0.461 & 0.461 & 0.460 & 0.427 & 0.426 & 0.425 & 0.453 & 0.453 & 0.452 \\
+$-$ liquidity & 276 & 0.463 & 0.463 & 0.463 & 0.429 & 0.429 & 0.428 & 0.457 & 0.456 & 0.455 \\
+$-$ cross & 268 & 0.461 & 0.461 & 0.460 & 0.422 & 0.421 & 0.421 & 0.443 & 0.442 & 0.442 \\
+$-$ quote & 233 & 0.462 & 0.462 & 0.461 & 0.423 & 0.422 & 0.422 & 0.448 & 0.447 & 0.446 \\
+$-$ order flow & 252 & 0.463 & 0.463 & 0.463 & 0.428 & 0.428 & 0.427 & 0.456 & 0.454 & 0.452 \\
+Trade data only & 152 & 0.455 & 0.455 & 0.455 & 0.401 & 0.400 & 0.401 & 0.411 & 0.410 & 0.410 \\
+Trade + quote + order flow & 237 & 0.459 & 0.458 & 0.458 & 0.415 & 0.414 & 0.414 & 0.430 & 0.430 & 0.429 \\
+\end{longtable}
+\endgroup
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.1869}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0539}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0844}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0844}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0763}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0804}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0804}}@{}}
+\caption{Block ablation, pooled+id.}\label{tab:28}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endfirsthead
+\multicolumn{11}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Trailing log RV at H only & 1 & 0.212 & 0.210 & 0.212 & 0.168 & 0.164 & 0.168 & 0.217 & 0.210 & 0.216 \\
+HAR (log RV 5, 30, 120) & 3 & 0.411 & 0.411 & 0.412 & 0.290 & 0.290 & 0.290 & 0.241 & 0.241 & 0.241 \\
+Price and volatility & 107 & 0.451 & 0.451 & 0.451 & 0.397 & 0.396 & 0.396 & 0.407 & 0.406 & 0.405 \\
++ daily & 127 & 0.453 & 0.453 & 0.453 & 0.402 & 0.400 & 0.401 & 0.415 & 0.414 & 0.416 \\
++ calendar & 138 & 0.456 & 0.455 & 0.455 & 0.406 & 0.404 & 0.406 & 0.420 & 0.417 & 0.419 \\
++ activity & 174 & 0.458 & 0.458 & 0.458 & 0.409 & 0.409 & 0.408 & 0.425 & 0.422 & 0.423 \\
++ liquidity & 183 & 0.458 & 0.458 & 0.458 & 0.410 & 0.410 & 0.409 & 0.425 & 0.424 & 0.424 \\
++ cross & 200 & 0.461 & 0.460 & 0.461 & 0.420 & 0.420 & 0.418 & 0.445 & 0.444 & 0.443 \\
++ quote & 252 & 0.463 & 0.463 & 0.462 & 0.429 & 0.428 & 0.427 & 0.455 & 0.454 & 0.454 \\
+All features (+ order flow) & 285 & 0.463 & 0.463 & 0.463 & 0.429 & 0.428 & 0.428 & 0.456 & 0.456 & 0.455 \\
+$-$ price & 178 & 0.457 & 0.456 & 0.455 & 0.410 & 0.411 & 0.409 & 0.428 & 0.429 & 0.426 \\
+$-$ daily & 265 & 0.463 & 0.463 & 0.462 & 0.428 & 0.427 & 0.426 & 0.453 & 0.451 & 0.451 \\
+$-$ calendar & 274 & 0.462 & 0.462 & 0.462 & 0.427 & 0.426 & 0.424 & 0.454 & 0.453 & 0.452 \\
+$-$ activity & 249 & 0.461 & 0.461 & 0.460 & 0.427 & 0.425 & 0.425 & 0.455 & 0.452 & 0.454 \\
+$-$ liquidity & 276 & 0.463 & 0.463 & 0.463 & 0.429 & 0.428 & 0.428 & 0.457 & 0.455 & 0.455 \\
+$-$ cross & 268 & 0.461 & 0.461 & 0.460 & 0.421 & 0.421 & 0.420 & 0.441 & 0.439 & 0.440 \\
+$-$ quote & 233 & 0.461 & 0.460 & 0.461 & 0.421 & 0.420 & 0.419 & 0.446 & 0.445 & 0.444 \\
+$-$ order flow & 252 & 0.463 & 0.463 & 0.462 & 0.429 & 0.428 & 0.427 & 0.455 & 0.454 & 0.454 \\
+Trade data only & 152 & 0.456 & 0.456 & 0.456 & 0.402 & 0.401 & 0.401 & 0.412 & 0.411 & 0.411 \\
+Trade + quote + order flow & 237 & 0.459 & 0.459 & 0.458 & 0.415 & 0.414 & 0.414 & 0.430 & 0.428 & 0.429 \\
+\end{longtable}
+\endgroup
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.1869}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0539}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0844}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0844}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0763}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0804}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0804}}@{}}
+\caption{Block ablation, pooled+id+norm.}\label{tab:29}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endfirsthead
+\multicolumn{11}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Trailing log RV at H only & 1 & 0.303 & 0.303 & 0.304 & 0.210 & 0.207 & 0.209 & 0.210 & 0.206 & 0.209 \\
+HAR (log RV 5, 30, 120) & 3 & 0.411 & 0.411 & 0.411 & 0.290 & 0.290 & 0.290 & 0.245 & 0.245 & 0.245 \\
+Price and volatility & 107 & 0.451 & 0.451 & 0.451 & 0.394 & 0.394 & 0.394 & 0.402 & 0.403 & 0.402 \\
++ daily & 127 & 0.452 & 0.452 & 0.452 & 0.399 & 0.399 & 0.398 & 0.409 & 0.409 & 0.409 \\
++ calendar & 138 & 0.454 & 0.454 & 0.453 & 0.405 & 0.405 & 0.404 & 0.419 & 0.419 & 0.418 \\
++ activity & 174 & 0.456 & 0.456 & 0.456 & 0.408 & 0.408 & 0.407 & 0.422 & 0.422 & 0.422 \\
++ liquidity & 183 & 0.457 & 0.457 & 0.456 & 0.409 & 0.409 & 0.408 & 0.425 & 0.425 & 0.424 \\
++ cross & 200 & 0.459 & 0.459 & 0.459 & 0.419 & 0.419 & 0.418 & 0.441 & 0.441 & 0.441 \\
++ quote & 252 & 0.460 & 0.460 & 0.460 & 0.423 & 0.423 & 0.423 & 0.449 & 0.448 & 0.447 \\
+All features (+ order flow) & 285 & 0.460 & 0.460 & 0.460 & 0.424 & 0.424 & 0.423 & 0.449 & 0.449 & 0.449 \\
+$-$ price & 178 & 0.454 & 0.454 & 0.454 & 0.410 & 0.410 & 0.410 & 0.430 & 0.430 & 0.430 \\
+$-$ daily & 265 & 0.460 & 0.460 & 0.460 & 0.423 & 0.423 & 0.422 & 0.447 & 0.447 & 0.446 \\
+$-$ calendar & 274 & 0.460 & 0.460 & 0.459 & 0.422 & 0.421 & 0.421 & 0.446 & 0.445 & 0.444 \\
+$-$ activity & 249 & 0.458 & 0.458 & 0.458 & 0.422 & 0.422 & 0.421 & 0.448 & 0.447 & 0.448 \\
+$-$ liquidity & 276 & 0.459 & 0.460 & 0.460 & 0.423 & 0.423 & 0.422 & 0.448 & 0.448 & 0.448 \\
+$-$ cross & 268 & 0.458 & 0.458 & 0.458 & 0.417 & 0.416 & 0.416 & 0.436 & 0.435 & 0.434 \\
+$-$ quote & 233 & 0.459 & 0.459 & 0.459 & 0.419 & 0.419 & 0.419 & 0.442 & 0.441 & 0.441 \\
+$-$ order flow & 252 & 0.460 & 0.460 & 0.460 & 0.423 & 0.423 & 0.423 & 0.449 & 0.448 & 0.447 \\
+Trade data only & 152 & 0.454 & 0.454 & 0.454 & 0.401 & 0.401 & 0.401 & 0.412 & 0.412 & 0.412 \\
+Trade + quote + order flow & 237 & 0.456 & 0.456 & 0.456 & 0.409 & 0.409 & 0.409 & 0.424 & 0.424 & 0.423 \\
+\end{longtable}
+\endgroup
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.1869}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0539}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0844}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0844}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0763}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0804}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0884}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0804}}@{}}
+\caption{Block ablation, pooled+id+rollz.}\label{tab:30}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endfirsthead
+\multicolumn{11}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Trailing log RV at H only & 1 & 0.329 & 0.329 & 0.329 & 0.230 & 0.233 & 0.231 & 0.220 & 0.224 & 0.220 \\
+HAR (log RV 5, 30, 120) & 3 & 0.411 & 0.410 & 0.411 & 0.290 & 0.289 & 0.291 & 0.244 & 0.254 & 0.248 \\
+Price and volatility & 107 & 0.450 & 0.450 & 0.450 & 0.392 & 0.392 & 0.391 & 0.402 & 0.399 & 0.402 \\
++ daily & 127 & 0.451 & 0.450 & 0.450 & 0.395 & 0.394 & 0.394 & 0.408 & 0.406 & 0.408 \\
++ calendar & 138 & 0.449 & 0.449 & 0.449 & 0.386 & 0.392 & 0.391 & 0.394 & 0.401 & 0.397 \\
++ activity & 174 & 0.450 & 0.451 & 0.450 & 0.387 & 0.391 & 0.392 & 0.395 & 0.403 & 0.398 \\
++ liquidity & 183 & 0.452 & 0.451 & 0.451 & 0.388 & 0.393 & 0.393 & 0.397 & 0.405 & 0.401 \\
++ cross & 200 & 0.454 & 0.454 & 0.454 & 0.403 & 0.405 & 0.402 & 0.420 & 0.421 & 0.420 \\
++ quote & 252 & 0.456 & 0.455 & 0.455 & 0.411 & 0.412 & 0.409 & 0.432 & 0.431 & 0.429 \\
+All features (+ order flow) & 285 & 0.456 & 0.456 & 0.455 & 0.412 & 0.412 & 0.409 & 0.433 & 0.434 & 0.431 \\
+$-$ price & 178 & 0.449 & 0.449 & 0.449 & 0.394 & 0.396 & 0.394 & 0.411 & 0.410 & 0.412 \\
+$-$ daily & 265 & 0.455 & 0.455 & 0.454 & 0.408 & 0.408 & 0.406 & 0.428 & 0.427 & 0.425 \\
+$-$ calendar & 274 & 0.452 & 0.452 & 0.451 & 0.401 & 0.405 & 0.399 & 0.423 & 0.430 & 0.418 \\
+$-$ activity & 249 & 0.454 & 0.454 & 0.454 & 0.410 & 0.410 & 0.408 & 0.432 & 0.431 & 0.431 \\
+$-$ liquidity & 276 & 0.456 & 0.456 & 0.456 & 0.412 & 0.412 & 0.410 & 0.434 & 0.434 & 0.432 \\
+$-$ cross & 268 & 0.454 & 0.453 & 0.453 & 0.398 & 0.403 & 0.402 & 0.415 & 0.421 & 0.418 \\
+$-$ quote & 233 & 0.454 & 0.454 & 0.454 & 0.404 & 0.405 & 0.402 & 0.421 & 0.422 & 0.421 \\
+$-$ order flow & 252 & 0.456 & 0.455 & 0.455 & 0.411 & 0.412 & 0.409 & 0.432 & 0.431 & 0.429 \\
+Trade data only & 152 & 0.453 & 0.453 & 0.453 & 0.398 & 0.397 & 0.398 & 0.408 & 0.405 & 0.408 \\
+Trade + quote + order flow & 237 & 0.455 & 0.455 & 0.455 & 0.408 & 0.408 & 0.408 & 0.428 & 0.424 & 0.427 \\
+\end{longtable}
+\endgroup
+
+\clearpage
+\section{Window results for every set-up}\label{app:E}
+
+$R^2$ vs baseline. Windowed features keep only the stated windows; features without a window are always kept. ``Best k per family'' ranks the windows of each family by the within-asset Spearman correlation with the target in that fold's training window.
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.1460}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0538}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0779}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0833}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0833}}@{}}
+\caption{Window experiment, per\_asset.}\label{tab:31}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endfirsthead
+\multicolumn{11}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+5 only & 116 & 0.453 & 0.453 & 0.445 & 0.389 & 0.380 & 0.357 & 0.348 & 0.366 & 0.297 \\
+15 only & 117 & 0.455 & 0.455 & 0.453 & 0.401 & 0.399 & 0.385 & 0.403 & 0.402 & 0.386 \\
+30 only & 117 & 0.455 & 0.455 & 0.453 & 0.401 & 0.400 & 0.394 & 0.403 & 0.403 & 0.387 \\
+60 only & 117 & 0.456 & 0.455 & 0.453 & 0.400 & 0.399 & 0.392 & 0.407 & 0.404 & 0.389 \\
+120 only & 115 & 0.456 & 0.453 & 0.452 & 0.400 & 0.393 & 0.384 & 0.396 & 0.396 & 0.357 \\
+5 + 30 & 157 & 0.458 & 0.457 & 0.455 & 0.405 & 0.404 & 0.400 & 0.409 & 0.410 & 0.385 \\
+5 + 30 + 120 & 196 & 0.459 & 0.459 & 0.456 & 0.408 & 0.407 & 0.374 & 0.419 & 0.416 & 0.399 \\
+1 + 5 + 15 + 30 & 205 & 0.458 & 0.457 & 0.455 & 0.407 & 0.407 & 0.402 & 0.411 & 0.416 & 0.399 \\
+Best 1 per family & 117 & 0.455 & 0.455 & 0.451 & 0.398 & 0.397 & 0.387 & 0.405 & 0.405 & 0.388 \\
+Best 2 per family & 158 & 0.457 & 0.457 & 0.455 & 0.403 & 0.405 & 0.391 & 0.409 & 0.414 & 0.391 \\
+Best 3 per family & 199 & 0.458 & 0.458 & 0.456 & 0.407 & 0.408 & 0.397 & 0.416 & 0.420 & 0.404 \\
+All six windows & 285 & 0.460 & 0.460 & 0.458 & 0.410 & 0.411 & 0.401 & 0.421 & 0.422 & 0.411 \\
+\end{longtable}
+\endgroup
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.1460}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0538}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0779}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0833}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0833}}@{}}
+\caption{Window experiment, pooled.}\label{tab:32}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endfirsthead
+\multicolumn{11}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+5 only & 116 & 0.459 & 0.459 & 0.459 & 0.418 & 0.418 & 0.418 & 0.439 & 0.438 & 0.439 \\
+15 only & 117 & 0.461 & 0.461 & 0.460 & 0.421 & 0.421 & 0.420 & 0.443 & 0.442 & 0.442 \\
+30 only & 117 & 0.461 & 0.461 & 0.461 & 0.423 & 0.423 & 0.422 & 0.446 & 0.446 & 0.445 \\
+60 only & 117 & 0.460 & 0.460 & 0.460 & 0.422 & 0.421 & 0.421 & 0.444 & 0.444 & 0.443 \\
+120 only & 115 & 0.459 & 0.459 & 0.459 & 0.419 & 0.419 & 0.419 & 0.442 & 0.441 & 0.441 \\
+5 + 30 & 157 & 0.463 & 0.463 & 0.462 & 0.426 & 0.426 & 0.426 & 0.450 & 0.450 & 0.450 \\
+5 + 30 + 120 & 196 & 0.463 & 0.463 & 0.463 & 0.428 & 0.428 & 0.427 & 0.454 & 0.454 & 0.452 \\
+1 + 5 + 15 + 30 & 205 & 0.463 & 0.463 & 0.463 & 0.427 & 0.427 & 0.426 & 0.452 & 0.452 & 0.452 \\
+Best 1 per family & 117 & 0.461 & 0.461 & 0.461 & 0.422 & 0.422 & 0.422 & 0.446 & 0.445 & 0.445 \\
+Best 2 per family & 158 & 0.462 & 0.462 & 0.462 & 0.426 & 0.426 & 0.426 & 0.454 & 0.452 & 0.452 \\
+Best 3 per family & 199 & 0.463 & 0.463 & 0.463 & 0.427 & 0.427 & 0.426 & 0.455 & 0.453 & 0.452 \\
+All six windows & 285 & 0.463 & 0.463 & 0.463 & 0.429 & 0.429 & 0.427 & 0.458 & 0.456 & 0.455 \\
+\end{longtable}
+\endgroup
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.1460}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0538}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0779}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0833}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0833}}@{}}
+\caption{Window experiment, pooled+id.}\label{tab:33}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endfirsthead
+\multicolumn{11}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+5 only & 116 & 0.460 & 0.459 & 0.459 & 0.420 & 0.418 & 0.419 & 0.442 & 0.440 & 0.441 \\
+15 only & 117 & 0.461 & 0.461 & 0.461 & 0.422 & 0.421 & 0.421 & 0.445 & 0.444 & 0.445 \\
+30 only & 117 & 0.461 & 0.461 & 0.461 & 0.424 & 0.423 & 0.422 & 0.448 & 0.443 & 0.446 \\
+60 only & 117 & 0.460 & 0.460 & 0.460 & 0.422 & 0.421 & 0.421 & 0.444 & 0.441 & 0.444 \\
+120 only & 115 & 0.459 & 0.459 & 0.459 & 0.418 & 0.418 & 0.418 & 0.442 & 0.441 & 0.441 \\
+5 + 30 & 157 & 0.463 & 0.463 & 0.463 & 0.427 & 0.426 & 0.426 & 0.452 & 0.448 & 0.451 \\
+5 + 30 + 120 & 196 & 0.463 & 0.463 & 0.462 & 0.428 & 0.427 & 0.426 & 0.454 & 0.451 & 0.453 \\
+1 + 5 + 15 + 30 & 205 & 0.463 & 0.463 & 0.463 & 0.428 & 0.426 & 0.427 & 0.454 & 0.450 & 0.453 \\
+Best 1 per family & 117 & 0.461 & 0.461 & 0.461 & 0.423 & 0.421 & 0.422 & 0.449 & 0.446 & 0.448 \\
+Best 2 per family & 158 & 0.462 & 0.462 & 0.462 & 0.426 & 0.424 & 0.425 & 0.452 & 0.449 & 0.451 \\
+Best 3 per family & 199 & 0.463 & 0.463 & 0.462 & 0.427 & 0.425 & 0.426 & 0.454 & 0.452 & 0.453 \\
+All six windows & 285 & 0.463 & 0.463 & 0.463 & 0.429 & 0.428 & 0.428 & 0.456 & 0.456 & 0.455 \\
+\end{longtable}
+\endgroup
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.1460}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0538}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0779}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0833}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0833}}@{}}
+\caption{Window experiment, pooled+id+norm.}\label{tab:34}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endfirsthead
+\multicolumn{11}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+5 only & 116 & 0.448 & 0.448 & 0.448 & 0.397 & 0.398 & 0.397 & 0.416 & 0.415 & 0.415 \\
+15 only & 117 & 0.454 & 0.455 & 0.454 & 0.412 & 0.413 & 0.412 & 0.435 & 0.435 & 0.434 \\
+30 only & 117 & 0.457 & 0.457 & 0.457 & 0.415 & 0.416 & 0.415 & 0.436 & 0.435 & 0.437 \\
+60 only & 117 & 0.455 & 0.455 & 0.455 & 0.409 & 0.411 & 0.410 & 0.428 & 0.430 & 0.428 \\
+120 only & 115 & 0.453 & 0.453 & 0.453 & 0.409 & 0.409 & 0.409 & 0.430 & 0.428 & 0.429 \\
+5 + 30 & 157 & 0.459 & 0.459 & 0.459 & 0.419 & 0.420 & 0.419 & 0.442 & 0.442 & 0.442 \\
+5 + 30 + 120 & 196 & 0.460 & 0.460 & 0.460 & 0.422 & 0.422 & 0.421 & 0.445 & 0.446 & 0.445 \\
+1 + 5 + 15 + 30 & 205 & 0.460 & 0.460 & 0.459 & 0.421 & 0.422 & 0.421 & 0.446 & 0.446 & 0.446 \\
+Best 1 per family & 117 & 0.457 & 0.457 & 0.457 & 0.415 & 0.416 & 0.416 & 0.438 & 0.438 & 0.437 \\
+Best 2 per family & 158 & 0.459 & 0.458 & 0.458 & 0.421 & 0.420 & 0.420 & 0.443 & 0.443 & 0.443 \\
+Best 3 per family & 199 & 0.459 & 0.459 & 0.459 & 0.422 & 0.422 & 0.421 & 0.445 & 0.445 & 0.445 \\
+All six windows & 285 & 0.460 & 0.460 & 0.460 & 0.424 & 0.424 & 0.423 & 0.449 & 0.449 & 0.449 \\
+\end{longtable}
+\endgroup
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.1460}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0538}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0779}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0833}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0944}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 20\tabcolsep) * \real{0.0833}}@{}}
+\caption{Window experiment, pooled+id+rollz.}\label{tab:35}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endfirsthead
+\multicolumn{11}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Feature set} & \textbf{N} & \textbf{H5 lasso} & \textbf{H5 ridge} & \textbf{H5 ols} & \textbf{H15 lasso} & \textbf{H15 ridge} & \textbf{H15 ols} & \textbf{H30 lasso} & \textbf{H30 ridge} & \textbf{H30 ols} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+5 only & 116 & 0.449 & 0.449 & 0.449 & 0.399 & 0.399 & 0.399 & 0.420 & 0.418 & 0.419 \\
+15 only & 117 & 0.451 & 0.451 & 0.451 & 0.401 & 0.403 & 0.402 & 0.422 & 0.424 & 0.421 \\
+30 only & 117 & 0.453 & 0.453 & 0.453 & 0.405 & 0.406 & 0.405 & 0.425 & 0.420 & 0.424 \\
+60 only & 117 & 0.451 & 0.451 & 0.451 & 0.401 & 0.402 & 0.401 & 0.421 & 0.416 & 0.418 \\
+120 only & 115 & 0.449 & 0.449 & 0.449 & 0.398 & 0.399 & 0.397 & 0.418 & 0.413 & 0.416 \\
+5 + 30 & 157 & 0.455 & 0.455 & 0.455 & 0.409 & 0.410 & 0.409 & 0.430 & 0.427 & 0.429 \\
+5 + 30 + 120 & 196 & 0.455 & 0.455 & 0.455 & 0.411 & 0.412 & 0.410 & 0.432 & 0.431 & 0.431 \\
+1 + 5 + 15 + 30 & 205 & 0.455 & 0.455 & 0.455 & 0.408 & 0.410 & 0.408 & 0.431 & 0.428 & 0.430 \\
+Best 1 per family & 117 & 0.452 & 0.452 & 0.452 & 0.405 & 0.406 & 0.405 & 0.426 & 0.422 & 0.425 \\
+Best 2 per family & 158 & 0.454 & 0.454 & 0.453 & 0.407 & 0.409 & 0.407 & 0.428 & 0.426 & 0.427 \\
+Best 3 per family & 199 & 0.455 & 0.454 & 0.454 & 0.409 & 0.410 & 0.407 & 0.430 & 0.429 & 0.429 \\
+All six windows & 285 & 0.456 & 0.456 & 0.455 & 0.412 & 0.412 & 0.409 & 0.433 & 0.434 & 0.431 \\
+\end{longtable}
+\endgroup
+
+\clearpage
+\section{Significance tests}\label{app:F}
+
+Change in $R^2$ with a 95\% interval from resampling trading days, the Diebold--Mariano t-statistic (DM) and, for nested models, the Clark--West t-statistic (CW). Squared-error differences are summed by trading day (86 days) and the standard error is Newey--West with 3 lags. The last two columns count the validation months (of 4) and the assets (of 17) in which the difference is positive. The Clark--West test asks whether the larger model contains any information at all and is significant far more easily than the Diebold--Mariano test, which asks whether the forecasts are actually more accurate.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.3388}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0471}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1332}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1776}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0679}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0576}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0889}}@{}}
+\caption{Training set-ups (Ridge on selected features, rows common to all set-ups). The second set-up named is the reference.}\label{tab:36}\\
+\toprule
+\textbf{Comparison} & \textbf{H} & \textbf{Change in $R^2$} & \textbf{95\% interval} & \textbf{DM} & \textbf{CW} & \textbf{Months} & \textbf{Assets} \\
+\midrule
+\endfirsthead
+\multicolumn{8}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Comparison} & \textbf{H} & \textbf{Change in $R^2$} & \textbf{95\% interval} & \textbf{DM} & \textbf{CW} & \textbf{Months} & \textbf{Assets} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+pooled+id against pooled & 5 & +0.0007 & +0.0001 to +0.0013 & 1.7 & 9.8 & 3 & 12 \\
+pooled+id against pooled & 15 & +0.0014 & +0.0001 to +0.0025 & 1.5 & 8.1 & 3 & 10 \\
+pooled+id against pooled & 30 & +0.0008 & $-$0.0021 to +0.0030 & 0.3 & 6.4 & 2 & 9 \\
+pooled against per\_asset & 5 & +0.0010 & $-$0.0004 to +0.0025 & 1.3 & -- & 3 & 9 \\
+pooled against per\_asset & 15 & +0.0133 & +0.0087 to +0.0175 & 4.4 & -- & 4 & 14 \\
+pooled against per\_asset & 30 & +0.0283 & +0.0193 to +0.0367 & 4.7 & -- & 4 & 14 \\
+pooled+id against per\_asset & 5 & +0.0017 & +0.0004 to +0.0031 & 2.2 & -- & 2 & 10 \\
+pooled+id against per\_asset & 15 & +0.0148 & +0.0102 to +0.0188 & 5.0 & -- & 4 & 15 \\
+pooled+id against per\_asset & 30 & +0.0291 & +0.0203 to +0.0373 & 4.9 & -- & 4 & 16 \\
+pooled+id+norm against pooled+id & 5 & $-$0.0033 & $-$0.0047 to $-$0.0021 & $-$4.5 & -- & 0 & 6 \\
+pooled+id+norm against pooled+id & 15 & $-$0.0074 & $-$0.0101 to $-$0.0050 & $-$4.7 & -- & 1 & 4 \\
+pooled+id+norm against pooled+id & 30 & $-$0.0097 & $-$0.0139 to $-$0.0052 & $-$4.1 & -- & 0 & 5 \\
+pooled+id+norm against pooled & 5 & $-$0.0026 & $-$0.0042 to $-$0.0011 & $-$2.5 & -- & 2 & 8 \\
+pooled+id+norm against pooled & 15 & $-$0.0060 & $-$0.0093 to $-$0.0034 & $-$2.9 & -- & 1 & 6 \\
+pooled+id+norm against pooled & 30 & $-$0.0089 & $-$0.0144 to $-$0.0038 & $-$2.7 & -- & 1 & 5 \\
+pooled+id+norm against pooled+id+rollz & 5 & +0.0052 & +0.0037 to +0.0066 & 5.2 & -- & 4 & 15 \\
+pooled+id+norm against pooled+id+rollz & 15 & +0.0139 & +0.0091 to +0.0177 & 5.0 & -- & 4 & 12 \\
+pooled+id+norm against pooled+id+rollz & 30 & +0.0201 & +0.0107 to +0.0281 & 3.5 & -- & 4 & 14 \\
+pooled+id+rollz against pooled & 5 & $-$0.0078 & $-$0.0097 to $-$0.0060 & $-$5.9 & -- & 0 & 1 \\
+pooled+id+rollz against pooled & 15 & $-$0.0199 & $-$0.0242 to $-$0.0156 & $-$7.4 & -- & 0 & 1 \\
+pooled+id+rollz against pooled & 30 & $-$0.0290 & $-$0.0359 to $-$0.0211 & $-$6.1 & -- & 0 & 2 \\
+per\_asset against baseline & 5 & +0.4593 & +0.4531 to +0.4653 & 42.2 & -- & 4 & 17 \\
+per\_asset against baseline & 15 & +0.4146 & +0.4043 to +0.4245 & 28.0 & -- & 4 & 17 \\
+per\_asset against baseline & 30 & +0.4284 & +0.4148 to +0.4414 & 26.7 & -- & 4 & 17 \\
+pooled against baseline & 5 & +0.4603 & +0.4545 to +0.4662 & 42.7 & -- & 4 & 17 \\
+pooled against baseline & 15 & +0.4280 & +0.4184 to +0.4365 & 29.0 & -- & 4 & 17 \\
+pooled against baseline & 30 & +0.4567 & +0.4437 to +0.4686 & 28.4 & -- & 4 & 17 \\
+pooled+id against baseline & 5 & +0.4610 & +0.4553 to +0.4668 & 43.8 & -- & 4 & 17 \\
+pooled+id against baseline & 15 & +0.4294 & +0.4197 to +0.4378 & 30.0 & -- & 4 & 17 \\
+pooled+id against baseline & 30 & +0.4575 & +0.4449 to +0.4687 & 30.1 & -- & 4 & 17 \\
+pooled+id+norm against baseline & 5 & +0.4577 & +0.4517 to +0.4635 & 45.2 & -- & 4 & 17 \\
+pooled+id+norm against baseline & 15 & +0.4220 & +0.4114 to +0.4312 & 31.4 & -- & 4 & 17 \\
+pooled+id+norm against baseline & 30 & +0.4478 & +0.4355 to +0.4594 & 30.2 & -- & 4 & 17 \\
+pooled+id+rollz against baseline & 5 & +0.4525 & +0.4462 to +0.4586 & 45.0 & -- & 4 & 17 \\
+pooled+id+rollz against baseline & 15 & +0.4081 & +0.3973 to +0.4182 & 27.8 & -- & 4 & 17 \\
+pooled+id+rollz against baseline & 30 & +0.4277 & +0.4125 to +0.4429 & 25.6 & -- & 4 & 17 \\
+\end{longtable}
+\endgroup
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.2811}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0471}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1490}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.2090}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0680}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0680}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0889}}@{}}
+\caption{Full model against the model without the stated features (pooled, Ridge). HAR is the model with log RV at 5, 30 and 120 minutes only.}\label{tab:37}\\
+\toprule
+\textbf{Comparison} & \textbf{H} & \textbf{Change in $R^2$} & \textbf{95\% interval} & \textbf{DM} & \textbf{CW} & \textbf{Months} & \textbf{Assets} \\
+\midrule
+\endfirsthead
+\multicolumn{8}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Comparison} & \textbf{H} & \textbf{Change in $R^2$} & \textbf{95\% interval} & \textbf{DM} & \textbf{CW} & \textbf{Months} & \textbf{Assets} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Without price & 5 & +0.0082 & +0.0072 to +0.0091 & 17.6 & 29.5 & 4 & 17 \\
+Without price & 15 & +0.0223 & +0.0195 to +0.0252 & 15.5 & 26.9 & 4 & 17 \\
+Without price & 30 & +0.0375 & +0.0327 to +0.0423 & 14.3 & 24.9 & 4 & 17 \\
+Without daily & 5 & +0.0010 & +0.0005 to +0.0014 & 3.1 & 9.9 & 3 & 10 \\
+Without daily & 15 & +0.0018 & +0.0007 to +0.0031 & 2.2 & 7.7 & 3 & 12 \\
+Without daily & 30 & +0.0041 & +0.0017 to +0.0069 & 2.5 & 8.5 & 3 & 12 \\
+Without calendar & 5 & +0.0011 & +0.0006 to +0.0015 & 4.5 & 13.5 & 4 & 11 \\
+Without calendar & 15 & +0.0040 & +0.0028 to +0.0054 & 5.0 & 12.0 & 4 & 13 \\
+Without calendar & 30 & +0.0062 & +0.0039 to +0.0092 & 4.1 & 9.0 & 4 & 13 \\
+Without activity & 5 & +0.0027 & +0.0021 to +0.0033 & 8.0 & 12.8 & 4 & 12 \\
+Without activity & 15 & +0.0028 & +0.0020 to +0.0035 & 7.8 & 15.8 & 4 & 14 \\
+Without activity & 30 & +0.0036 & +0.0025 to +0.0046 & 7.1 & 11.1 & 4 & 14 \\
+Without liquidity & 5 & $-$0.0000 & $-$0.0001 to +0.0001 & $-$0.7 & 1.4 & 2 & 11 \\
+Without liquidity & 15 & +0.0001 & $-$0.0002 to +0.0004 & 0.6 & 2.4 & 3 & 9 \\
+Without liquidity & 30 & $-$0.0001 & $-$0.0004 to +0.0002 & $-$0.4 & 1.2 & 2 & 8 \\
+Without cross & 5 & +0.0026 & +0.0019 to +0.0034 & 6.1 & 11.5 & 4 & 17 \\
+Without cross & 15 & +0.0075 & +0.0055 to +0.0096 & 6.0 & 11.1 & 4 & 16 \\
+Without cross & 30 & +0.0146 & +0.0109 to +0.0184 & 6.7 & 9.8 & 4 & 16 \\
+Without quote & 5 & +0.0018 & +0.0012 to +0.0025 & 6.2 & 15.9 & 4 & 16 \\
+Without quote & 15 & +0.0064 & +0.0047 to +0.0082 & 7.6 & 15.4 & 4 & 14 \\
+Without quote & 30 & +0.0088 & +0.0065 to +0.0113 & 8.3 & 16.2 & 4 & 13 \\
+Without orderflow & 5 & +0.0003 & +0.0000 to +0.0006 & 2.0 & 6.0 & 3 & 9 \\
+Without orderflow & 15 & +0.0009 & +0.0001 to +0.0016 & 2.2 & 6.7 & 3 & 15 \\
+Without orderflow & 30 & +0.0020 & +0.0010 to +0.0030 & 3.9 & 8.6 & 4 & 13 \\
+Without all quote$-$derived & 5 & +0.0028 & +0.0022 to +0.0036 & 9.3 & 24.6 & 4 & 17 \\
+Without all quote$-$derived & 15 & +0.0103 & +0.0085 to +0.0123 & 10.4 & 25.0 & 4 & 16 \\
+Without all quote$-$derived & 30 & +0.0155 & +0.0128 to +0.0187 & 10.8 & 26.7 & 4 & 13 \\
+Only windows 5+30+120 & 5 & +0.0004 & $-$0.0002 to +0.0008 & 1.8 & 9.3 & 3 & 10 \\
+Only windows 5+30+120 & 15 & +0.0011 & +0.0002 to +0.0021 & 2.3 & 8.5 & 4 & 14 \\
+Only windows 5+30+120 & 30 & +0.0026 & +0.0010 to +0.0042 & 3.1 & 9.8 & 4 & 14 \\
+HAR only & 5 & +0.0838 & +0.0806 to +0.0875 & 27.7 & 39.3 & 4 & 17 \\
+HAR only & 15 & +0.1475 & +0.1399 to +0.1549 & 34.1 & 41.2 & 4 & 17 \\
+HAR only & 30 & +0.2359 & +0.2228 to +0.2469 & 31.1 & 40.0 & 4 & 17 \\
+\end{longtable}
+\endgroup
+
+\begingroup\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.3035}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0471}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1416}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1941}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0680}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0680}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0889}}
+  >{\raggedleft\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0889}}@{}}
+\caption{Full model plus interaction terms against the full model (pooled, Ridge).}\label{tab:38}\\
+\toprule
+\textbf{Comparison} & \textbf{H} & \textbf{Change in $R^2$} & \textbf{95\% interval} & \textbf{DM} & \textbf{CW} & \textbf{Months} & \textbf{Assets} \\
+\midrule
+\endfirsthead
+\multicolumn{8}{@{}l}{\emph{Table \thetable{} (continued)}}\\
+\toprule
+\textbf{Comparison} & \textbf{H} & \textbf{Change in $R^2$} & \textbf{95\% interval} & \textbf{DM} & \textbf{CW} & \textbf{Months} & \textbf{Assets} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Plus 8 interactions & 5 & +0.0002 & +0.0001 to +0.0004 & 2.7 & 4.2 & 4 & 14 \\
+Plus 8 interactions & 15 & +0.0009 & +0.0004 to +0.0014 & 2.9 & 5.6 & 4 & 14 \\
+Plus 8 interactions & 30 & +0.0003 & $-$0.0003 to +0.0009 & 1.0 & 4.0 & 3 & 8 \\
+Plus spread\_chg $\times$ volume\_tod\_z & 5 & $-$0.0000 & $-$0.0000 to +0.0000 & $-$0.3 & 0.8 & 2 & 6 \\
+Plus spread\_chg $\times$ volume\_tod\_z & 15 & +0.0000 & $-$0.0000 to +0.0000 & 0.4 & 2.0 & 2 & 10 \\
+Plus spread\_chg $\times$ volume\_tod\_z & 30 & +0.0000 & $-$0.0000 to +0.0000 & 0.2 & 2.1 & 2 & 8 \\
+Plus rel\_spread $\times$ volume\_tod\_z & 5 & $-$0.0000 & $-$0.0000 to +0.0000 & $-$1.2 & $-$0.7 & 1 & 10 \\
+Plus rel\_spread $\times$ volume\_tod\_z & 15 & +0.0000 & $-$0.0000 to +0.0001 & 0.4 & 1.2 & 2 & 8 \\
+Plus rel\_spread $\times$ volume\_tod\_z & 30 & +0.0000 & $-$0.0000 to +0.0000 & 0.8 & 1.3 & 3 & 8 \\
+Plus logrv\_15 $\times$ is\_open\_30 & 5 & +0.0000 & $-$0.0000 to +0.0001 & 0.8 & 2.0 & 3 & 13 \\
+Plus logrv\_15 $\times$ is\_open\_30 & 15 & +0.0002 & +0.0000 to +0.0004 & 1.9 & 2.6 & 3 & 11 \\
+Plus logrv\_15 $\times$ is\_open\_30 & 30 & $-$0.0003 & $-$0.0006 to +0.0001 & $-$1.3 & 1.0 & 1 & 7 \\
+Plus logrv\_15 $\times$ is\_close\_30 & 5 & +0.0001 & +0.0000 to +0.0001 & 4.9 & 6.7 & 4 & 13 \\
+Plus logrv\_15 $\times$ is\_close\_30 & 15 & +0.0004 & +0.0001 to +0.0007 & 2.6 & 5.4 & 3 & 13 \\
+Plus logrv\_15 $\times$ is\_close\_30 & 30 & +0.0000 & +0.0000 to +0.0001 & 4.1 & 4.0 & 4 & 14 \\
+Plus logrv\_15 $\times$ mkt\_logrv\_15 & 5 & +0.0000 & $-$0.0000 to +0.0001 & 0.3 & 0.8 & 3 & 8 \\
+Plus logrv\_15 $\times$ mkt\_logrv\_15 & 15 & +0.0001 & $-$0.0002 to +0.0004 & 0.8 & 2.1 & 3 & 8 \\
+Plus logrv\_15 $\times$ mkt\_logrv\_15 & 30 & +0.0002 & $-$0.0001 to +0.0005 & 1.3 & 1.9 & 4 & 9 \\
+Plus logrv\_15 $\times$ rel\_spread & 5 & +0.0000 & $-$0.0000 to +0.0001 & 1.9 & 2.6 & 3 & 11 \\
+Plus logrv\_15 $\times$ rel\_spread & 15 & +0.0003 & $-$0.0001 to +0.0007 & 1.4 & 3.9 & 4 & 10 \\
+Plus logrv\_15 $\times$ rel\_spread & 30 & +0.0001 & $-$0.0004 to +0.0008 & 0.5 & 3.3 & 3 & 10 \\
+Plus logrv\_15 $\times$ volume\_tod\_z & 5 & $-$0.0000 & $-$0.0000 to +0.0000 & $-$0.0 & 0.3 & 2 & 6 \\
+Plus logrv\_15 $\times$ volume\_tod\_z & 15 & $-$0.0001 & $-$0.0003 to +0.0001 & $-$1.1 & 1.1 & 2 & 10 \\
+Plus logrv\_15 $\times$ volume\_tod\_z & 30 & +0.0000 & +0.0000 to +0.0001 & 2.7 & 3.0 & 4 & 13 \\
+Plus logrv\_15 $\times$ fill\_frac\_30 & 5 & +0.0001 & +0.0000 to +0.0002 & 1.8 & 2.1 & 2 & 9 \\
+Plus logrv\_15 $\times$ fill\_frac\_30 & 15 & +0.0001 & $-$0.0001 to +0.0003 & 0.9 & 1.4 & 1 & 6 \\
+Plus logrv\_15 $\times$ fill\_frac\_30 & 30 & +0.0000 & $-$0.0003 to +0.0004 & 0.1 & 0.8 & 2 & 8 \\
+\end{longtable}
+\endgroup
+
+\end{document}
