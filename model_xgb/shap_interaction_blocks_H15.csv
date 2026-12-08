@@ -1,0 +1,182 @@
+group1,group2,strength,pipeline
+price,price,0.36013888174939335,pooled
+price,activity,0.002847341422480209,pooled
+price,liquidity,0.001206396248982318,pooled
+price,quote,0.01931040314772958,pooled
+price,orderflow,0.002126582777196823,pooled
+price,calendar,0.0056107528552567345,pooled
+price,daily,0.00976740632875389,pooled
+price,cross: mkt_*,0.004261763122465346,pooled
+price,cross: other,0.0006477686985485747,pooled
+activity,price,0.002847340606240419,pooled
+activity,activity,0.007680946445309899,pooled
+activity,liquidity,0.0004870355572918186,pooled
+activity,quote,0.0016688796469459834,pooled
+activity,orderflow,0.0008590365859437554,pooled
+activity,calendar,0.0007748033582503099,pooled
+activity,daily,0.0014554848047709967,pooled
+activity,cross: mkt_*,0.0008636697900236498,pooled
+activity,cross: other,0.00032562112947228175,pooled
+liquidity,price,0.0012063961761099974,pooled
+liquidity,activity,0.0004870355297769073,pooled
+liquidity,liquidity,0.004260046717349795,pooled
+liquidity,quote,0.0006379003860572254,pooled
+liquidity,orderflow,0.0004862831977595619,pooled
+liquidity,calendar,0.0005050141743012091,pooled
+liquidity,daily,0.0010161501611110708,pooled
+liquidity,cross: mkt_*,0.00045690895131690466,pooled
+liquidity,cross: other,0.00012047135401306264,pooled
+quote,price,0.019310403027869637,pooled
+quote,activity,0.0016688794689251622,pooled
+quote,liquidity,0.0006379003745402229,pooled
+quote,quote,0.08967486675941523,pooled
+quote,orderflow,0.0012838193592924654,pooled
+quote,calendar,0.0023833756184183695,pooled
+quote,daily,0.005034982871805503,pooled
+quote,cross: mkt_*,0.0021109368002974736,pooled
+quote,cross: other,0.0007558473279784649,pooled
+orderflow,price,0.0021265830842877517,pooled
+orderflow,activity,0.0008590365735074491,pooled
+orderflow,liquidity,0.0004862832030078965,pooled
+orderflow,quote,0.0012838192395457286,pooled
+orderflow,orderflow,0.007519870320746221,pooled
+orderflow,calendar,0.0009017023190369144,pooled
+orderflow,daily,0.0016080881625888425,pooled
+orderflow,cross: mkt_*,0.0008721093404714893,pooled
+orderflow,cross: other,0.0002682566234069554,pooled
+calendar,price,0.005610752506848108,pooled
+calendar,activity,0.0007748032903875633,pooled
+calendar,liquidity,0.0005050140962559056,pooled
+calendar,quote,0.002383375498640454,pooled
+calendar,orderflow,0.0009017022530842312,pooled
+calendar,calendar,0.026569167238019744,pooled
+calendar,daily,0.0027703180123293514,pooled
+calendar,cross: mkt_*,0.002117624223743313,pooled
+calendar,cross: other,0.0001258504426564855,pooled
+daily,price,0.009767405178037238,pooled
+daily,activity,0.0014554847232122123,pooled
+daily,liquidity,0.0010161501011979367,pooled
+daily,quote,0.005034982951907089,pooled
+daily,orderflow,0.0016080881943683492,pooled
+daily,calendar,0.002770318125756859,pooled
+daily,daily,0.049764181608417384,pooled
+daily,cross: mkt_*,0.0024559525036343148,pooled
+daily,cross: other,0.0006567988328680343,pooled
+cross: mkt_*,price,0.004261763327239091,pooled
+cross: mkt_*,activity,0.0008636698119857158,pooled
+cross: mkt_*,liquidity,0.00045690895022158876,pooled
+cross: mkt_*,quote,0.002110936605272492,pooled
+cross: mkt_*,orderflow,0.0008721093282299037,pooled
+cross: mkt_*,calendar,0.002117624405760225,pooled
+cross: mkt_*,daily,0.0024559525818450756,pooled
+cross: mkt_*,cross: mkt_*,0.02847763620131929,pooled
+cross: mkt_*,cross: other,0.0002717481298322575,pooled
+cross: other,price,0.0006477688976599083,pooled
+cross: other,activity,0.00032562113558920914,pooled
+cross: other,liquidity,0.0001204713506190842,pooled
+cross: other,quote,0.0007558472934192792,pooled
+cross: other,orderflow,0.0002682566326598845,pooled
+cross: other,calendar,0.00012585045975197317,pooled
+cross: other,daily,0.0006567988988103578,pooled
+cross: other,cross: mkt_*,0.00027174814585853823,pooled
+cross: other,cross: other,0.0031048268047435385,pooled
+price,price,0.19411166702344979,pooled+id+norm
+price,activity,0.004688371395395977,pooled+id+norm
+price,liquidity,0.0010082818802953834,pooled+id+norm
+price,quote,0.01001896844512889,pooled+id+norm
+price,orderflow,0.0012381090113110903,pooled+id+norm
+price,daily,0.0036384226723225094,pooled+id+norm
+price,cross: other,0.00011518853571690002,pooled+id+norm
+price,calendar,0.006975997146945361,pooled+id+norm
+price,cross: mkt_*,0.013520373011775555,pooled+id+norm
+price,asset_id,0.004190565629795801,pooled+id+norm
+activity,price,0.004688371068267498,pooled+id+norm
+activity,activity,0.02225877911003323,pooled+id+norm
+activity,liquidity,0.00038049185642760185,pooled+id+norm
+activity,quote,0.003206607173284473,pooled+id+norm
+activity,orderflow,0.0005724553261165126,pooled+id+norm
+activity,daily,0.0015014129679147494,pooled+id+norm
+activity,cross: other,2.2255009194957156e-05,pooled+id+norm
+activity,calendar,0.0010616152954799442,pooled+id+norm
+activity,cross: mkt_*,0.0026471494697442206,pooled+id+norm
+activity,asset_id,0.0014649157225921812,pooled+id+norm
+liquidity,price,0.0010082817661180921,pooled+id+norm
+liquidity,activity,0.0003804918460437019,pooled+id+norm
+liquidity,liquidity,0.0030197988423929087,pooled+id+norm
+liquidity,quote,0.0006204634025956306,pooled+id+norm
+liquidity,orderflow,0.0001546712165715265,pooled+id+norm
+liquidity,daily,0.00039452011850790573,pooled+id+norm
+liquidity,cross: other,5.669756537283632e-06,pooled+id+norm
+liquidity,calendar,0.00029823294763549416,pooled+id+norm
+liquidity,cross: mkt_*,0.00042055674990626815,pooled+id+norm
+liquidity,asset_id,0.0003239811420975798,pooled+id+norm
+quote,price,0.010018970053088487,pooled+id+norm
+quote,activity,0.0032066070306585033,pooled+id+norm
+quote,liquidity,0.0006204633962052357,pooled+id+norm
+quote,quote,0.06753926486501914,pooled+id+norm
+quote,orderflow,0.0006989835442799963,pooled+id+norm
+quote,daily,0.0028451423017897253,pooled+id+norm
+quote,cross: other,6.0231158851554055e-05,pooled+id+norm
+quote,calendar,0.00244675277789813,pooled+id+norm
+quote,cross: mkt_*,0.004162900058083459,pooled+id+norm
+quote,asset_id,0.0026845212110801525,pooled+id+norm
+orderflow,price,0.0012381088117951874,pooled+id+norm
+orderflow,activity,0.0005724553318853847,pooled+id+norm
+orderflow,liquidity,0.0001546712097556302,pooled+id+norm
+orderflow,quote,0.0006989835887329474,pooled+id+norm
+orderflow,orderflow,0.005399970756241117,pooled+id+norm
+orderflow,daily,0.0007109437331867597,pooled+id+norm
+orderflow,cross: other,9.527979619477377e-06,pooled+id+norm
+orderflow,calendar,0.0005209274639190795,pooled+id+norm
+orderflow,cross: mkt_*,0.0006693374555747198,pooled+id+norm
+orderflow,asset_id,0.0006123193101723529,pooled+id+norm
+daily,price,0.003638422843674767,pooled+id+norm
+daily,activity,0.0015014129715720799,pooled+id+norm
+daily,liquidity,0.00039452013740336867,pooled+id+norm
+daily,quote,0.0028451424883960243,pooled+id+norm
+daily,orderflow,0.0007109437260882734,pooled+id+norm
+daily,daily,0.023287455731303374,pooled+id+norm
+daily,cross: other,3.1071573759447804e-05,pooled+id+norm
+daily,calendar,0.0016097245325848721,pooled+id+norm
+daily,cross: mkt_*,0.002335832833383641,pooled+id+norm
+daily,asset_id,0.0010888317754509309,pooled+id+norm
+cross: other,price,0.00011518843631354514,pooled+id+norm
+cross: other,activity,2.225500498651911e-05,pooled+id+norm
+cross: other,liquidity,5.6697550145798914e-06,pooled+id+norm
+cross: other,quote,6.023116160373831e-05,pooled+id+norm
+cross: other,orderflow,9.527979977943524e-06,pooled+id+norm
+cross: other,daily,3.107157700401331e-05,pooled+id+norm
+cross: other,cross: other,0.00026900855300186776,pooled+id+norm
+cross: other,calendar,1.7681131042309063e-05,pooled+id+norm
+cross: other,cross: mkt_*,3.421182648969534e-05,pooled+id+norm
+cross: other,asset_id,0.00010125624580973636,pooled+id+norm
+calendar,price,0.0069759978568377165,pooled+id+norm
+calendar,activity,0.0010616153998193774,pooled+id+norm
+calendar,liquidity,0.00029823298317446854,pooled+id+norm
+calendar,quote,0.0024467529760503195,pooled+id+norm
+calendar,orderflow,0.0005209274601252929,pooled+id+norm
+calendar,daily,0.001609724458539084,pooled+id+norm
+calendar,cross: other,1.7681113141094328e-05,pooled+id+norm
+calendar,calendar,0.03497288844786809,pooled+id+norm
+calendar,cross: mkt_*,0.002509485679413629,pooled+id+norm
+calendar,asset_id,0.0014257768494854589,pooled+id+norm
+cross: mkt_*,price,0.013520372483468542,pooled+id+norm
+cross: mkt_*,activity,0.002647149293180039,pooled+id+norm
+cross: mkt_*,liquidity,0.0004205567178176857,pooled+id+norm
+cross: mkt_*,quote,0.004162899787802616,pooled+id+norm
+cross: mkt_*,orderflow,0.0006693374795948967,pooled+id+norm
+cross: mkt_*,daily,0.0023358325286986776,pooled+id+norm
+cross: mkt_*,cross: other,3.4211839271179655e-05,pooled+id+norm
+cross: mkt_*,calendar,0.002509485779570468,pooled+id+norm
+cross: mkt_*,cross: mkt_*,0.08634119007078103,pooled+id+norm
+cross: mkt_*,asset_id,0.002227795541088071,pooled+id+norm
+asset_id,price,0.004190565651565244,pooled+id+norm
+asset_id,activity,0.0014649156108511754,pooled+id+norm
+asset_id,liquidity,0.00032398111976070964,pooled+id+norm
+asset_id,quote,0.0026845209155716854,pooled+id+norm
+asset_id,orderflow,0.0006123192869962431,pooled+id+norm
+asset_id,daily,0.0010888315855008628,pooled+id+norm
+asset_id,cross: other,0.00010125628294714772,pooled+id+norm
+asset_id,calendar,0.0014257768157144568,pooled+id+norm
+asset_id,cross: mkt_*,0.0022277952324087523,pooled+id+norm
+asset_id,asset_id,0.025110622268814723,pooled+id+norm

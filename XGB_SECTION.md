@@ -9,11 +9,14 @@ All numbers are validation results on March to June 2021. July has not been touc
 ## 1. Summary
 
 - On R² vs baseline, pooled XGBoost and pooled Ridge are close. XGBoost is 0.003 ahead at H = 5 and 0.008 behind at H = 15 and H = 30.
-- XGBoost is better at the top-decile task. Ranking by its regression forecast gives an average precision of 0.50 / 0.59 / 0.60, against 0.47 / 0.58 / 0.58 for the linear regression forecast.
+- XGBoost is better at the top-decile task. Ranking by its regression forecast gives an average precision of 0.50 / 0.59 / 0.60, against 0.47 / 0.58 / 0.58 for the linear regression forecast. A day-level bootstrap puts the gain at +0.021 / +0.018 / +0.017, and all three 95% intervals exclude zero.
 - Normalization hurts XGBoost much less than it hurts the linear models. In the normalized set-up XGBoost leads Ridge at every horizon.
 - XGBoost gains where the linear model gains most: the first half hour and volatile markets. It loses ground in calm markets and in the early afternoon.
 - XGBoost trained on one asset at a time is weak. It needs the pooled data.
-- Significance tests with confidence intervals are built and tested. They will run when the per-row linear predictions arrive.
+- At H = 15 the pooled R² gap (−0.008) is not significant: its 95% interval runs from −0.025 to +0.007. In the normalized set-up XGBoost's lead (+0.011) is significant (+0.006 to +0.015).
+- No single feature block is significant for XGBoost once the others are present. Dropping the price block costs XGBoost 0.006 and Ridge 0.022.
+- XGBoost's advantage does not come from a few pairwise interactions. Twenty SHAP-chosen product terms close only 12% of the normalized gap.
+- Sections 12 to 16 use a refit of `ridge_pool` with her code. The full test grid and the `avg` model wait for her per-row predictions.
 
 ## 2. Set-up
 
@@ -47,7 +50,7 @@ The validation month is never used to choose anything. The average refit size is
 
 ![XGBoost vs linear](model_xgb/xgb_vs_linear.png)
 
-**Pooled.** XGBoost and Ridge are close. At H = 5 XGBoost is 0.003 ahead, which is the size of the seed noise. At H = 15 and H = 30 it is 0.008 behind. A gap of 0.008 is about two and a half seed standard deviations, so it is probably real, but the formal test is still to come (section 10).
+**Pooled.** XGBoost and Ridge are close. At H = 5 XGBoost is 0.003 ahead, which is the size of the seed noise. At H = 15 and H = 30 it is 0.008 behind. At H = 15 the day-level test puts this gap's 95% interval at −0.025 to +0.007 (p = 0.23, section 16), so it is not significant. Most of the uncertainty comes from variation between days, which is much larger than the seed noise.
 
 **pooled+id.** As for the linear models, the asset intercepts change nothing.
 
@@ -70,12 +73,9 @@ XGBoost loses much less.
 
 In the normalized set-up XGBoost leads Ridge by 0.005 / 0.011 / 0.010. This is the only set-up where it leads at every horizon.
 
-The feature importance results (section 11) fit the linear report's explanation. After normalization, XGBoost relies more on two blocks that still carry magnitude:
+**A possible mechanism.** In the normalized set-up two kinds of input are left unstandardized: the asset identifiers and the market-wide `mkt_*` features. The `mkt_*` features describe the level of the whole market, not the level of each asset. Our hypothesis is that trees combine the two. An asset × market interaction lets the model rebuild each asset's own level, for example "this asset when market volatility is high". A linear model can only approximate this with a fixed offset per asset.
 
-- The asset identifier block becomes important (R² drop 0.057 / 0.034 / 0.022 when it is shuffled). In Ridge an asset dummy can only shift the forecast up or down. In a tree it can switch on a different relation for each asset, so the model can rebuild some of the magnitude information the standardization removed.
-- The cross-asset block, which describes the whole market, grows from 0.004 / 0.017 / 0.026 to 0.017 / 0.047 / 0.075.
-
-So magnitude does carry information, and a tree model can recover part of it from the asset identity and from interactions. A linear model cannot.
+The permutation results (section 11) are consistent with this. After normalization, shuffling the asset identifiers costs 0.057 / 0.034 / 0.022 in R², and the cross-asset block, which holds the `mkt_*` features, grows from 0.004 / 0.017 / 0.026 to 0.017 / 0.047 / 0.075. Importance alone cannot show that the two act together. The SHAP interaction analysis (section 15) tested this directly. Asset-ID × `mkt_*` pairs do not rank highly. The market level enters mainly through interactions with each asset's own standardized volatility. Section 14 also shows that XGBoost keeps much more of the information in the standardized price features than Ridge does (42% of its attribution against 19%).
 
 ## 5. Time of day and volatility regime
 
@@ -128,7 +128,7 @@ Two XGBoost scorers are compared:
 
 The XGBoost regression forecast beats the linear regression forecast at every horizon, by 0.021 / 0.018 / 0.017. The XGBoost classifier is the best scorer at H = 5 (+0.033). At H = 30 it only ties with the linear regression forecast (0.580 against 0.582). Precision among the top 10% of scores rises by at most 0.010.
 
-This fits section 5. The top decile is mostly made of volatile periods, which is where XGBoost does better.
+This fits section 5. The top decile is mostly made of volatile periods, which is where XGBoost does better. Section 12 shows that the gain over the linear regression forecast is significant at every horizon.
 
 As in the linear report, a dedicated classifier is no better than the regression forecast at H = 15 and H = 30. The XGBoost classifier's probabilities are well calibrated. Its Brier score is 0.042 / 0.033 / 0.030 against a reference of 0.061 / 0.057 / 0.055. Its calibration error (ECE) is 0.012 to 0.016, slightly lower than the logistic model's 0.017 to 0.019.
 
@@ -147,7 +147,7 @@ The set-up is the same as in the linear report. Each asset in turn is left out o
 
 XGBoost transfers to an unseen asset about as well as Ridge. The loss from leaving the asset out is 0.013 / 0.023 / 0.035, a little larger than Ridge's 0.008 / 0.018 / 0.031.
 
-For Ridge, the left-out result equals what a model trained on that asset alone achieves. For XGBoost it is clearly better than the single-asset model (0.388 against 0.348 at H = 15, 0.412 against 0.331 at H = 30). An XGBoost model that has never seen the asset is better than one trained only on it. This is the strongest evidence that XGBoost needs pooling.
+For Ridge, the left-out result is about what a model trained on that asset alone achieves. For XGBoost, a model that has never seen the asset matches the single-asset model at H = 5 (0.439 against 0.444) and beats it at H = 15 (0.388 against 0.348) and H = 30 (0.412 against 0.331). This is strong evidence that XGBoost needs pooling.
 
 With normalized features, XGBoost transfers better than Ridge (+0.015 / +0.012 / +0.014).
 
@@ -236,7 +236,7 @@ The other XGBoost set-ups against pooled `ridge_pool` are reported as secondary 
 
 **Status.** The code (`Analysis /xgb_compare.py`) is finished and was tested on a dummy linear file. It is waiting for the per-row linear predictions (`model_linear/val_predictions_linear.parquet`, with columns idx, fold, pipeline, H, model, y_pred). When the file arrives, section 3 of `xgb_model.ipynb` produces the tests and the `avg` results with no code changes.
 
-**Results.** *Pending the per-row linear predictions.*
+**Results.** *The full grid and the `avg` model are pending the per-row linear predictions.* Early results for H = 15 at the pooled and normalized set-ups, using a refit of `ridge_pool`, are in section 16. Pooled: XGBoost − `ridge_pool` = −0.008, 95% CI −0.025 to +0.007, p = 0.23. Normalized: +0.011, 95% CI +0.006 to +0.015, p < 0.001.
 
 ## 11. Feature importance
 
@@ -265,13 +265,138 @@ Both are diagnostics only. Nothing was chosen with them.
 
 The price block (past realized volatility and returns) dominates. A drop above 1 means the forecast becomes worse than the baseline when the block is shuffled. Price features take 85% to 89% of the gain in the pooled model. Quote data is a clear second, in line with the linear report's finding that quotes add a small but real amount at H = 15 and H = 30. Order flow and liquidity add almost nothing.
 
-## 12. Limitations and next steps
+## 12. Is the classification gain real?
+
+Section 6 shows that ranking by the XGBoost forecast finds the most volatile intervals better than ranking by `ridge_pool`. This section asks whether the gain could be luck.
+
+**Method.** The validation days are resampled in blocks of five consecutive trading days, inside each month (moving-block bootstrap, 2,000 draws). Each draw recomputes average precision for both scorers in each month, and then the four-month mean. Resampling whole days keeps the dependence between assets on the same day. Resampling blocks of days keeps most of the dependence from one day to the next. The 95% interval is the middle 95% of the 2,000 differences.
+
+*Average precision, XGBoost regression ranking against `ridge_pool` ranking (pooled, mean of 4 folds, 86 trading days).*
+
+| **H** | **XGBoost** | **`ridge_pool`** | **Difference** | **95% CI** | **p** |
+|----|----|----|----|----|----|
+| 5 | 0.495 | 0.474 | +0.021 | +0.016 to +0.028 | < 0.001 |
+| 15 | 0.593 | 0.575 | +0.018 | +0.006 to +0.025 | 0.001 |
+| 30 | 0.599 | 0.582 | +0.017 | +0.005 to +0.026 | 0.011 |
+
+The gain is real at every horizon. All three intervals exclude zero. It is largest and most certain at H = 5.
+
+The `ridge_pool` predictions here come from refitting her model with her own code (`Analysis /linear_repro.py`). Its average precision matches her report to the fourth decimal, and its R² matches her results to 1e-7 in every fold and horizon. The table should still be rerun on her own export when it arrives.
+
+## 13. Block ablation with significance tests
+
+Each feature block is removed in turn and XGBoost is retrained from scratch at H = 15 (pooled, same settings, same early stopping, all 4 folds). The retrained model is compared with the full model on the same rows, using the day-level test of section 10. Eight blocks means eight tests, so the p-values are Holm-corrected.
+
+*Change in R² vs baseline when a block is removed (H = 15, pooled). Negative means the block helps.*
+
+| **Block removed** | **Features left** | **Change** | **95% CI** | **p (MSE)** | **Holm p** | **`ridge` change** |
+|----|----|----|----|----|----|----|
+| price | 178 | −0.006 | −0.017 to +0.004 | 0.20 | 1.00 | −0.022 |
+| calendar | 274 | −0.002 | −0.006 to +0.002 | 0.23 | 1.00 | −0.004 |
+| cross | 268 | 0.000 | −0.009 to +0.009 | 0.97 | 1.00 | −0.008 |
+| quote | 233 | 0.000 | −0.007 to +0.007 | 0.96 | 1.00 | −0.006 |
+| daily | 265 | +0.001 | −0.005 to +0.008 | 0.69 | 1.00 | −0.002 |
+| orderflow | 252 | +0.003 | −0.000 to +0.005 | 0.06 | 0.46 | −0.001 |
+| activity | 249 | +0.003 | −0.000 to +0.006 | 0.08 | 0.56 | −0.003 |
+| liquidity | 276 | +0.003 | −0.002 to +0.009 | 0.20 | 1.00 | −0.000 |
+
+*The `ridge` column is the linear report's own ablation (Ridge on all features of the subset), for reference. The CI is for the day-weighted change, as in section 10.*
+
+No block is significant after the Holm correction, and none is significant before it at 5% on squared error. On QLIKE the price block is significant before the correction (p = 0.036) but not after it (Holm p = 0.29).
+
+XGBoost depends less on any single block than Ridge does. Removing the price block costs Ridge 0.022 but XGBoost only 0.006. The trees rebuild most of what is lost from correlated features in other blocks, such as quote-based volatility and daily ranges.
+
+This differs from the permutation results in section 11, where shuffling the price block destroys the forecast. The two measure different things. Shuffling asks how much the fitted model relies on a block. Retraining asks how much information the block adds that no other block has. For XGBoost the second is small for every block.
+
+Removing order flow, activity or liquidity raises R² by about 0.003. This is not significant, and it is the size of the seed noise (0.003). There is no evidence that these blocks help XGBoost at H = 15.
+
+## 14. SHAP attributions by block
+
+SHAP splits each forecast into one contribution per feature. The contributions add up to the forecast minus an average forecast. Summing them within a block and averaging the absolute value over all validation rows shows how much each block moves the forecast.
+
+- **XGBoost:** TreeSHAP (exact for trees).
+- **`ridge_pool`:** linear SHAP, coefficient times the feature's distance from its training mean, on her preprocessed features.
+
+Both are in units of the log target, so they can be compared directly. The cross block is split into the market-wide `mkt_*` features and the rest.
+
+*Share of the total mean |block SHAP| (H = 15, all validation rows, 4 folds). XGBoost / `ridge_pool`.*
+
+| **Block** | **pooled** | **pooled+id+norm** |
+|----|----|----|
+| price | 63% / 55% | 42% / 19% |
+| quote | 13% / 9% | 14% / 10% |
+| daily | 9% / 7% | 6% / 4% |
+| cross: `mkt_*` | 6% / 9% | 17% / 21% |
+| calendar | 5% / 9% | 7% / 14% |
+| activity | 2% / 7% | 6% / 12% |
+| orderflow | 2% / 3% | 1% / 3% |
+| liquidity | 1% / 1% | 1% / 3% |
+| cross: other | 1% / 0% | 0% / 6% |
+| asset_id | n/a | 6% / 9% |
+
+In the pooled set-up the two models use the blocks in a similar way. XGBoost leans a little more on price and quote volatility. Ridge spreads more weight over calendar, activity and market features.
+
+Normalization separates them. Ridge's reliance on the price block falls from 55% to 19%, and it moves weight to market-wide features, calendar, activity and the asset dummies. XGBoost still takes 42% from the price block. The mean absolute price contribution is 0.171 for XGBoost and 0.094 for Ridge. Once the asset's own volatility is standardized, a straight line gets much less out of it. Trees still do.
+
+Ridge uses the asset dummies more than XGBoost does (9% against 6%). The asset identity does not seem to be where XGBoost's advantage comes from. Section 15 looks at this more closely.
+
+The two kinds of SHAP use slightly different reference points: tree structure for TreeSHAP, the training mean for linear SHAP. Correlated features can also share credit differently. The shares are a guide, not an exact decomposition.
+
+## 15. SHAP interactions
+
+SHAP interaction values split each feature's contribution further into a main effect and pairwise interaction effects. They were computed for XGBoost at H = 15 on 2,000 random validation rows per fold (8,000 in total). The strength of a pair is its mean absolute interaction effect.
+
+**Interactions are spread out.** The top 20 pairs carry only 10% of the total pair strength in the pooled model and 9% in the normalized one.
+
+**Pooled.** All of the top 20 pairs combine volatility measures of the same asset over different windows, for example `logrv_15` × `rv_30` and `rv_30` × `parkinson_15`. The trees combine short and long windows in a non-linear way.
+
+**Normalized.** Six of the top 20 pairs combine one of the asset's standardized volatility features with the market's volatility level (`mkt_logrv_15`, `mkt_logrv_30`). Examples are `rv_since_open_z` × `mkt_logrv_15` (rank 4) and `gk_5_z` × `mkt_logrv_15` (rank 6). At block level, price × `mkt_*` is the strongest interaction between two different blocks (0.0135). It is six times the asset ID × `mkt_*` interaction (0.0022).
+
+**The asset-ID hypothesis is not supported in its stated form.** The best single asset dummy × `mkt_*` pair ranks 91st (`id_UBS` × `mkt_logrv_15`). All 240 such pairs together carry 1.3% of the pair strength. If the 16 dummies are treated as one input, asset ID × `mkt_logrv_15` ranks 27th, and all asset ID pairs together carry 6.4%.
+
+**What the data support instead.** The market level does enter through interactions, but with the asset's own standardized volatility, not with its identity. One reading is that the trees rebuild an asset's level from how far its volatility is from its own norm together with how volatile the market is. This is a description of the fitted model, not a proof of the mechanism.
+
+## 16. Porting the interactions into `ridge_pool`
+
+If XGBoost's advantage came from a few pairwise interactions, giving them to Ridge as product terms should close the gap.
+
+**Method.** All choices use the inner split only.
+
+1. In each fold, XGBoost is fitted on the inner-training days with early stopping on the inner-validation days.
+2. SHAP interactions are computed on 2,000 inner-validation rows, and the 20 strongest pairs are taken.
+3. The products of the 20 pairs are added to the features. `ridge_pool` is refit with her code: the same Lasso selection on the original features, with the 20 products always included and λ re-chosen on the inner split.
+
+This was done in the pooled set-up as asked, and in the normalized set-up, where XGBoost leads.
+
+*R² vs baseline at H = 15 (mean of 4 folds) and day-level tests.*
+
+| | **pooled** | **pooled+id+norm** |
+|----|----|----|
+| `ridge_pool` | 0.426 | 0.408 |
+| `ridge_pool` + 20 products | 0.428 | 0.409 |
+| XGBoost | 0.418 | 0.419 |
+| Gain from products (95% CI) | +0.002 (−0.001 to +0.004), p = 0.16 | +0.001 (0.000 to +0.003), p = 0.045 |
+| XGBoost − `ridge_pool` (95% CI) | −0.008 (−0.025 to +0.007), p = 0.23 | +0.011 (+0.006 to +0.015), p < 0.001 |
+| XGBoost − `ridge_pool` + products (95% CI) | −0.010 (−0.025 to +0.004), p = 0.13 | +0.010 (+0.006 to +0.013), p < 0.001 |
+| Share of the gap closed | n/a (Ridge already ahead) | 12% |
+| Top-decile AP: Ridge / Ridge + products / XGBoost | 0.575 / 0.576 / 0.593 | 0.568 / 0.567 / 0.592 |
+
+**Normalized.** The products help Ridge a little, and the gain is just significant (p = 0.045). They close only 12% of the gap. XGBoost stays ahead by 0.010, and the gap is clearly significant. The products do not help with ranking the top decile. They add about 0.002 in each time-of-day and regime segment. That closes 6% of the gap at the open and 12% in volatile markets, where XGBoost's lead is largest.
+
+**Pooled.** Ridge is already ahead of XGBoost on R², so there is no gap to close. The products add a non-significant 0.002. In the segments where XGBoost leads Ridge (the open, the last hour, volatile markets), they close 5% to 50% of a gap of 0.005 to 0.021. All of these gains are 0.003 or less.
+
+**What this means.** XGBoost's advantage does not come from a few pairwise interactions that a linear model could copy. The interactions are not small in total. In a check on fold 1, the summed absolute pairwise effects were 1.1 to 1.4 times the summed absolute main effects. But they are spread thinly over thousands of pairs (section 15), and the trees also use thresholds and curvature that a product term cannot express. A linear model would need far more than 20 terms to copy this.
+
+The XGBoost − `ridge_pool` rows also give the first real confidence intervals for the main comparison at H = 15. They use the refit `ridge_pool` (see section 12).
+
+## 17. Limitations and next steps
 
 - **Test set.** All numbers are validation results. July is untouched.
-- **Significance tests and `avg`.** Pending the per-row linear predictions. The code is ready.
-- **One seed** in the main run. Differences below about 0.003 should not be read as real.
+- **Refit `ridge_pool`.** Sections 12 to 16 use `ridge_pool` refit with her code. It matches her published results to 1e-7, but the tables should be rerun on her own per-row export when it arrives. The same file will produce the remaining tests of section 10 and the `avg` model.
+- **One seed** in the main run and in the ablation. Differences below about 0.003 should not be read as real. The day-level tests capture uncertainty over days, not over seeds.
 - **Tuning** used one fold and one horizon. per_asset was not tuned on its own. A per-asset tuning would probably narrow its gap, but too little data per asset is the main problem.
 - **Feature sets.** XGBoost uses all 285 features and `ridge_pool` uses the Lasso selection. An exact match would need the per-fold selected lists.
+- **SHAP interactions** use 2,000 rows per fold. The pairs chosen in section 16 vary between folds: 62% of the pooled choices and 38% of the normalized ones recur in at least three of the four folds. Lower ranks are noisy.
 - **Cross-asset features in the leave-one-asset-out test** are not rebuilt without the left-out asset. This is the same as in the linear report.
 
 ## Appendix. Runtime and files
@@ -286,5 +411,10 @@ The price block (past realized volatility and returns) dominates. A drop above 1
 | Feature importance | about 5 min |
 | Classification | about 8 min |
 | Leave-one-asset-out (raw and normalized, 3 horizons) | about 80 min |
+| PR-AUC bootstrap (with `ridge_pool` refit, 3 horizons) | about 3 min |
+| Block ablation (8 retrains × 4 folds) | about 7 min |
+| SHAP by block | about 2 min |
+| SHAP interactions | about 10 min |
+| Porting pairs into `ridge_pool` | about 10 min |
 
-*Files.* Code is in `Analysis /xgb_model.ipynb` with helpers in `Analysis /xgb_lib.py`, `xgb_compare.py` and `xgb_step4.py`. Settings are in `xgb_params.json`. Outputs are in `model_xgb/` and follow the file names in `model_linear/`.
+*Files.* Code is in `Analysis /xgb_model.ipynb` with helpers in `Analysis /xgb_lib.py`, `xgb_compare.py` and `xgb_step4.py`. Sections 12 to 16 are run by `Analysis /run_step6.py` with `xgb_step6.py`; `linear_repro.py` is an unchanged copy of her linear fitting code. Settings are in `xgb_params.json`. Outputs are in `model_xgb/` and follow the file names in `model_linear/`.

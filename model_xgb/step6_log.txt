@@ -1,0 +1,140 @@
+20:09:11 === step 6 start (smoke=False) rows=872805 load 2s
+20:09:11 --- part A start
+20:10:10   H=5: AP xgb 0.4954 ridge 0.4742 diff +0.0212 CI [+0.0159, +0.0279] | checks 0.4954 / 0.4742
+20:11:02   H=15: AP xgb 0.5927 ridge 0.5750 diff +0.0177 CI [+0.0064, +0.0245] | checks 0.5927 / 0.5750
+20:11:55   H=30: AP xgb 0.5985 ridge 0.5818 diff +0.0167 CI [+0.0052, +0.0263] | checks 0.5985 / 0.5818
+20:11:55   refit vs her csv: max |diff| R2 5.4791567116740936e-08
+20:11:56 --- part A ok 2.7 min
+20:11:56 --- part B start
+20:12:43   - price: R2 0.4179 -> 0.4123  p_mse 0.1966  48s
+20:13:40   - daily: R2 0.4179 -> 0.4190  p_mse 0.6907  56s
+20:14:39   - calendar: R2 0.4179 -> 0.4156  p_mse 0.2262  59s
+20:15:30   - activity: R2 0.4179 -> 0.4209  p_mse 0.0797  51s
+20:16:27   - liquidity: R2 0.4179 -> 0.4214  p_mse 0.1970  57s
+20:17:14   - cross: R2 0.4179 -> 0.4180  p_mse 0.9698  48s
+20:18:00   - quote: R2 0.4179 -> 0.4180  p_mse 0.9649  45s
+20:18:55   - orderflow: R2 0.4179 -> 0.4204  p_mse 0.0571  55s
+20:18:55 --- part B ok 7.0 min
+20:18:55 --- part C start
+20:20:12   ridge refit check pooled 9.323041616493555e-09
+20:20:13 pipeline  H        group    xgb  ridge_pool  xgb_share  ridge_pool_share
+  pooled 15        price 0.3366      0.3384     0.6302            0.5506
+  pooled 15        quote 0.0696      0.0551     0.1303            0.0896
+  pooled 15        daily 0.0463      0.0450     0.0867            0.0733
+  pooled 15 cross: mkt_* 0.0297      0.0538     0.0556            0.0875
+  pooled 15     calendar 0.0284      0.0567     0.0532            0.0922
+  pooled 15    orderflow 0.0080      0.0182     0.0151            0.0296
+  pooled 15     activity 0.0080      0.0439     0.0150            0.0714
+  pooled 15    liquidity 0.0042      0.0036     0.0079            0.0058
+  pooled 15 cross: other 0.0032      0.0000     0.0060            0.0000
+20:21:11   ridge refit check pooled+id+norm 2.0569044134610692e-08
+20:21:12       pipeline  H        group    xgb  ridge_pool  xgb_share  ridge_pool_share
+pooled+id+norm 15        price 0.1710      0.0941     0.4203            0.1940
+pooled+id+norm 15 cross: mkt_* 0.0692      0.1004     0.1702            0.2072
+pooled+id+norm 15        quote 0.0556      0.0477     0.1367            0.0983
+pooled+id+norm 15     calendar 0.0300      0.0675     0.0736            0.1392
+pooled+id+norm 15     asset_id 0.0255      0.0426     0.0627            0.0878
+pooled+id+norm 15        daily 0.0230      0.0203     0.0565            0.0419
+pooled+id+norm 15     activity 0.0229      0.0571     0.0564            0.1178
+pooled+id+norm 15    orderflow 0.0058      0.0124     0.0143            0.0255
+pooled+id+norm 15    liquidity 0.0035      0.0138     0.0085            0.0284
+pooled+id+norm 15 cross: other 0.0003      0.0290     0.0007            0.0599
+20:21:12 --- part C ok 2.3 min
+20:21:12 --- part D start
+20:22:27   pooled fold1: 75s
+20:25:04   pooled fold2: 157s
+20:26:16   pooled fold3: 73s
+20:27:48   pooled fold4: 92s
+20:27:48  rank           f1            f2  strength   share
+    1     logrv_15         rv_30   0.01530 0.01165
+    2        rv_30  parkinson_15   0.01094 0.00833
+    3        rv_30      logrv_30   0.01032 0.00786
+    4        rv_30         rv_60   0.00924 0.00704
+    5     logrv_30  parkinson_15   0.00923 0.00703
+    6     logrv_30      logrv_60   0.00879 0.00669
+    7     logrv_15      logrv_30   0.00825 0.00628
+    8        rv_30      logrv_60   0.00781 0.00595
+    9        rv_15      logrv_30   0.00664 0.00505
+   10        rv_30 rv_since_open   0.00591 0.00450
+   11     logrv_30         rv_60   0.00590 0.00450
+   12     logrv_60  parkinson_15   0.00552 0.00420
+   13        rv_15         rv_30   0.00505 0.00385
+   14 parkinson_30     mid_rv_60   0.00444 0.00338
+   15        rv_60  parkinson_15   0.00416 0.00317
+   16        rv_30  parkinson_30   0.00397 0.00302
+   17     logrv_30 rv_since_open   0.00352 0.00268
+   18        rv_30   parkinson_5   0.00340 0.00259
+   19     logrv_15   parkinson_5   0.00327 0.00249
+   20        rv_60 rv_since_open   0.00324 0.00247
+20:28:22   pooled+id+norm fold1: 34s
+20:28:58   pooled+id+norm fold2: 36s
+20:30:01   pooled+id+norm fold3: 62s
+20:31:36   pooled+id+norm fold4: 95s
+20:31:36  rank               f1              f2  strength   share
+    1     hl_mean_60_z  parkinson_30_z   0.01348 0.01406
+    2   parkinson_15_z  parkinson_30_z   0.01027 0.01071
+    3     hl_mean_15_z  parkinson_15_z   0.00725 0.00756
+    4  rv_since_open_z    mkt_logrv_15   0.00478 0.00498
+    5     hl_mean_15_z     mid_rv_30_z   0.00472 0.00492
+    6           gk_5_z    mkt_logrv_15   0.00449 0.00468
+    7    parkinson_5_z  parkinson_30_z   0.00393 0.00410
+    8   parkinson_30_z rv_since_open_z   0.00386 0.00402
+    9     hl_mean_15_z    mkt_logrv_30   0.00374 0.00390
+   10      hl_mean_5_z  parkinson_30_z   0.00365 0.00381
+   11 absret_mean_60_z  parkinson_30_z   0.00317 0.00331
+   12   parkinson_15_z    mkt_logrv_15   0.00300 0.00313
+   13   parkinson_30_z  min_since_open   0.00285 0.00297
+   14    parkinson_5_z    mkt_logrv_15   0.00277 0.00289
+   15     hl_mean_60_z    mkt_logrv_15   0.00275 0.00286
+   16     hl_mean_30_z  parkinson_15_z   0.00272 0.00283
+   17     hl_mean_30_z  parkinson_30_z   0.00271 0.00282
+   18  logrv_sess_60_z  parkinson_30_z   0.00269 0.00281
+   19   parkinson_15_z         gk_15_z   0.00267 0.00279
+   20 absret_mean_60_z    hl_mean_15_z   0.00260 0.00271
+20:31:36  rank               f1              f2  strength   share
+    1     hl_mean_60_z  parkinson_30_z   0.01348 0.01436
+    2   parkinson_15_z  parkinson_30_z   0.01027 0.01094
+    3     hl_mean_15_z  parkinson_15_z   0.00725 0.00773
+    4  rv_since_open_z    mkt_logrv_15   0.00478 0.00509
+    5     hl_mean_15_z     mid_rv_30_z   0.00472 0.00502
+    6           gk_5_z    mkt_logrv_15   0.00449 0.00478
+    7    parkinson_5_z  parkinson_30_z   0.00393 0.00419
+    8   parkinson_30_z rv_since_open_z   0.00386 0.00411
+    9     hl_mean_15_z    mkt_logrv_30   0.00374 0.00398
+   10      hl_mean_5_z  parkinson_30_z   0.00365 0.00389
+   11 absret_mean_60_z  parkinson_30_z   0.00317 0.00338
+   12   parkinson_15_z    mkt_logrv_15   0.00300 0.00320
+   13   parkinson_30_z  min_since_open   0.00285 0.00303
+   14    parkinson_5_z    mkt_logrv_15   0.00277 0.00295
+   15     hl_mean_60_z    mkt_logrv_15   0.00275 0.00293
+   16     hl_mean_30_z  parkinson_15_z   0.00272 0.00290
+   17     hl_mean_30_z  parkinson_30_z   0.00271 0.00288
+   18  logrv_sess_60_z  parkinson_30_z   0.00269 0.00287
+   19   parkinson_15_z         gk_15_z   0.00267 0.00285
+   20 absret_mean_60_z    hl_mean_15_z   0.00260 0.00277
+20:31:36 --- part D ok 10.4 min
+20:31:36 --- part E start
+20:32:39   pooled fold1: trees 137, pool 86, lambda 1e-06 -> 0.001, 62s
+20:34:56   pooled fold2: trees 312, pool 93, lambda 0.032 -> 0.032, 138s
+20:36:14   pooled fold3: trees 103, pool 93, lambda 0.001 -> 0.01, 78s
+20:37:46   pooled fold4: trees 131, pool 93, lambda 0.01 -> 0.001, 92s
+20:37:47   plain ridge_pool from the augmented fit vs her csv: max |diff| 9.341628193215712e-09
+20:37:50 pipeline  H  r2_ridge_pool  r2_ridge_pairs  r2_xgb  gap_xgb_minus_ridge  gain_pairs  share_closed  ap_ridge_pool  ap_ridge_pairs  ap_xgb
+  pooled 15         0.4264          0.4282  0.4179              -0.0084      0.0019       -0.2209          0.575          0.5761  0.5927
+20:37:50         ref         alt  r2_gain  r2gain_ci_lo  r2gain_ci_hi  mse_p  qlike_p
+ ridge_pool ridge_pairs   0.0019       -0.0007        0.0037 0.1607   0.8632
+ ridge_pool         xgb  -0.0084       -0.0246        0.0069 0.2291   0.0996
+ridge_pairs         xgb  -0.0103       -0.0245        0.0037 0.1303   0.0520
+20:38:26   pooled+id+norm fold1: trees 176, pool 87, lambda 0.01 -> 0.032, 36s
+20:39:08   pooled+id+norm fold2: trees 198, pool 49, lambda 0.32 -> 0.32, 42s
+20:40:18   pooled+id+norm fold3: trees 355, pool 91, lambda 0.1 -> 0.1, 70s
+20:42:00   pooled+id+norm fold4: trees 543, pool 143, lambda 0.032 -> 0.032, 102s
+20:42:00   plain ridge_pool from the augmented fit vs her csv: max |diff| 1.953467038129375e-08
+20:42:03       pipeline  H  r2_ridge_pool  r2_ridge_pairs  r2_xgb  gap_xgb_minus_ridge  gain_pairs  share_closed  ap_ridge_pool  ap_ridge_pairs  ap_xgb
+pooled+id+norm 15         0.4081          0.4094  0.4188               0.0108      0.0013        0.1214         0.5682          0.5668   0.592
+20:42:03         ref         alt  r2_gain  r2gain_ci_lo  r2gain_ci_hi  mse_p  qlike_p
+ ridge_pool ridge_pairs   0.0013        0.0000        0.0026 0.0445   0.5363
+ ridge_pool         xgb   0.0108        0.0064        0.0152 0.0002   0.0159
+ridge_pairs         xgb   0.0095        0.0056        0.0134 0.0002   0.0139
+20:42:03 --- part E ok 10.5 min
+20:42:03 === step 6 done 32.9 min
