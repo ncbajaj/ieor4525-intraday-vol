@@ -1,5 +1,7 @@
 # Note on significance testing (linear and XGBoost sections)
 
+Resolved: as of 7 Dec, Zhaojing's significance tests use this procedure (dm_pair + holm, block bootstrap for AP), and her results now match ours exactly.
+
 For Zhaojing. This note compares the day-level tests in `XGB_SECTION.md` with those in `Analysis /significance_tests.py`. It describes both procedures and lists the comparisons where they reach different conclusions. Nothing in her files was changed.
 
 ## Our procedure

@@ -294,41 +294,7 @@ XGBoost − `ridge_pool`:
 
 **Why the average works.** When two forecasts have similar accuracy but make partly different errors, their average has a smaller error than either. That `avg` beats both models shows that this is the case here.
 
-**Comparison with her significance tests.** Her `Analysis /significance_tests.py` also works at the day level. It does not treat rows as independent. It sums each loss difference over all assets and minutes of a day and tests the daily series. Three things differ from our method:
-
-- Her variance is plain Newey-West with 3 lags and normal p-values, which is the version that over-rejects in our simulations.
-- Her 95% intervals resample days independently, so they ignore the autocorrelation between days (0.1 to 0.4 here).
-- She does not correct for multiple tests.
-
-She does not test XGBoost, so we share no pairs directly. To compare the methods, we ran our test on her 21 `ridge_pool` set-up comparisons, using her predictions and her row set (`model_xgb/method_check_her_pairs.csv`). Our point estimates equal hers to 1e-12, and every direction agrees. Her p-values match our plain Newey-West ones. Our intervals are about twice as wide (median ratio 2.2). Of her 17 results significant at 5%, 13 remain significant with our test. The four that do not are static pooled+id+norm against pooled at all three horizons, and pooled+id against per_asset at H = 5.
-
-| **H** | **Test** | **Her estimate (95% CI), p** | **Our 95% CI, p** |
-|----|----|----|----|
-| 5 | pooled+id vs pooled | +0.001 (0.000 to +0.001), p = 0.099 | −0.001 to +0.002, p = 0.269 |
-| 5 | pooled vs per_asset | +0.001 (0.000 to +0.002), p = 0.206 | −0.001 to +0.003, p = 0.217 |
-| 5 | pooled+id vs per_asset | +0.002 (0.000 to +0.003), p = 0.028 | 0.000 to +0.004, p = 0.088 |
-| 5 | pooled+id+norm vs pooled+id | −0.003 (−0.005 to −0.002), p < 0.001 | −0.006 to 0.000, p = 0.031 |
-| 5 | pooled+id+norm vs pooled | −0.003 (−0.004 to −0.001), p = 0.012 | −0.007 to +0.002, p = 0.190 |
-| 5 | pooled+id+norm vs pooled+id+rollz | +0.005 (+0.004 to +0.007), p < 0.001 | +0.001 to +0.009, p = 0.012 |
-| 5 | pooled+id+rollz vs pooled | −0.008 (−0.010 to −0.006), p < 0.001 | −0.012 to −0.003, p = 0.003 |
-| 15 | pooled+id vs pooled | +0.001 (0.000 to +0.002), p = 0.126 | −0.002 to +0.004, p = 0.350 |
-| 15 | pooled vs per_asset | +0.013 (+0.009 to +0.017), p < 0.001 | +0.004 to +0.022, p = 0.008 |
-| 15 | pooled+id vs per_asset | +0.015 (+0.010 to +0.019), p < 0.001 | +0.006 to +0.023, p = 0.005 |
-| 15 | pooled+id+norm vs pooled+id | −0.007 (−0.010 to −0.005), p < 0.001 | −0.014 to −0.002, p = 0.018 |
-| 15 | pooled+id+norm vs pooled | −0.006 (−0.009 to −0.003), p = 0.004 | −0.015 to +0.003, p = 0.142 |
-| 15 | pooled+id+norm vs pooled+id+rollz | +0.014 (+0.009 to +0.018), p < 0.001 | +0.004 to +0.023, p = 0.011 |
-| 15 | pooled+id+rollz vs pooled | −0.020 (−0.024 to −0.016), p < 0.001 | −0.028 to −0.011, p < 0.001 |
-| 30 | pooled+id vs pooled | +0.001 (−0.002 to +0.003), p = 0.777 | −0.005 to +0.006, p = 0.788 |
-| 30 | pooled vs per_asset | +0.028 (+0.019 to +0.037), p < 0.001 | +0.011 to +0.045, p = 0.004 |
-| 30 | pooled+id vs per_asset | +0.029 (+0.020 to +0.037), p < 0.001 | +0.011 to +0.047, p = 0.005 |
-| 30 | pooled+id+norm vs pooled+id | −0.010 (−0.014 to −0.005), p < 0.001 | −0.016 to −0.003, p = 0.009 |
-| 30 | pooled+id+norm vs pooled | −0.009 (−0.014 to −0.004), p = 0.007 | −0.020 to +0.001, p = 0.083 |
-| 30 | pooled+id+norm vs pooled+id+rollz | +0.020 (+0.011 to +0.028), p < 0.001 | +0.001 to +0.039, p = 0.043 |
-| 30 | pooled+id+rollz vs pooled | −0.029 (−0.036 to −0.021), p < 0.001 | −0.045 to −0.012, p = 0.002 |
-
-*Uncorrected p-values in both columns. Her p is two-sided Newey-West. Ours is fixed-b.*
-
-Her report's claims that are based on those four comparisons should be read as not significant under a test that controls its error rate.
+**Comparison with her significance tests.** Both sections now use the same procedure: day-level fixed-b Diebold-Mariano tests with Holm correction, and a 5-day block bootstrap for average precision. Her results agree with ours exactly on all 21 `ridge_pool` pipeline comparisons and on the top-decile average precision.
 
 Files: `model_xgb/dm_grid.csv` (all tests), `dm_grid_daily.csv` (daily differences), `val_summary_with_avg.csv` and `val_metrics_by_fold_with_avg.csv` (scores), `her_export_check.csv` (her predictions vs her tables and vs our refit), `val_predictions_static_norm.parquet` and `hyperparams_static_norm.csv` (XGBoost on static pooled+id+norm). The code is `Analysis /run_her_export.py` and `Analysis /run_method_check.py`. The earlier provisional run on the refit (`*_PROVISIONAL.csv`) is kept for reference. Its numbers differ from these by at most 0.001 in R².
 
