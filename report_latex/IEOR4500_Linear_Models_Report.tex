@@ -583,7 +583,7 @@ Five further analyses test how far the main result can be trusted.
 \caption{$R^2$ vs baseline by time of day and by market volatility (pooled, Ridge on selected features).}\label{fig:6}
 \end{figure}
 
-\textbf{Top-decile classification.} The project also asks whether the next interval will be among the most volatile 10\% for that asset. Ranking intervals by the regression forecast identifies them much better than ranking by the baseline (average precision 0.47--0.58 against 0.37--0.44). A logistic classifier trained specifically for this task is no better than the regression forecast, but its probabilities are well calibrated.
+\textbf{Top-decile classification.} The project also asks whether the next interval will be among the most volatile 10\% for that asset. Ranking intervals by the regression forecast identifies them much better than ranking by the baseline (average precision 0.47--0.58 against 0.37--0.44). The gain is +0.108 / +0.132 / +0.187 at $H = 5$ / 15 / 30, with 95\% intervals of 0.094 to 0.115, 0.113 to 0.142 and 0.152 to 0.205 and p \textless{} 0.001 at every horizon. Average precision is not an average of row losses, so these intervals come from a moving-block bootstrap over trading days (blocks of five days within each validation month, 2,000 draws), as in the XGBoost part of the project. A logistic classifier trained specifically for this task is no better than the regression forecast: the difference is not significant at $H = 5$ and $H = 15$, and at $H = 30$ the classifier is slightly worse ($-$0.012, p = 0.037). Its probabilities are well calibrated.
 
 \begin{figure}[H]
 \centering
