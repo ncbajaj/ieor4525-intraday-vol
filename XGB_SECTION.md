@@ -13,10 +13,11 @@ All numbers are validation results on March to June 2021. July has not been touc
 - Normalization hurts XGBoost much less than it hurts the linear models. In the normalized set-up XGBoost leads Ridge at every horizon.
 - XGBoost gains where the linear model gains most: the first half hour and volatile markets. It loses ground in calm markets and in the early afternoon.
 - XGBoost trained on one asset at a time is weak. It needs the pooled data.
-- At H = 15 the pooled R² gap (−0.008) is not significant: its 95% interval runs from −0.025 to +0.007. In the normalized set-up XGBoost's lead (+0.011) is significant (+0.006 to +0.015).
+- With Holm correction within each horizon, no pooled XGBoost vs `ridge_pool` difference is significant on squared error. In the normalized set-up XGBoost's lead is significant at H = 15 (+0.011, 95% CI +0.006 to +0.015). (Provisional, section 10.)
+- The equal-weight average of XGBoost and `ridge_pool` beats `ridge_pool` in every pooled and normalized cell. In the pooled set-up the gains are +0.007 / +0.008 / +0.013, and all three intervals exclude zero. (Provisional, section 10.)
 - No single feature block is significant for XGBoost once the others are present. Dropping the price block costs XGBoost 0.006 and Ridge 0.022.
 - XGBoost's advantage does not come from a few pairwise interactions. Twenty SHAP-chosen product terms close only 12% of the normalized gap.
-- Sections 12 to 16 use a refit of `ridge_pool` with her code. The full test grid and the `avg` model wait for her per-row predictions.
+- Sections 10 and 12 to 16 use a refit of `ridge_pool` with her code and are PROVISIONAL until they are rerun on her per-row predictions.
 
 ## 2. Set-up
 
@@ -47,10 +48,15 @@ The validation month is never used to choose anything. The average refit size is
 | Ridge, selected (`ridge_pool`) | 0.459 / 0.413 / 0.425 | 0.459 / 0.426 / 0.454 | 0.460 / 0.428 / 0.454 | 0.453 / 0.408 / 0.428 |
 | Best linear model | 0.460 / 0.413 / 0.425 | 0.463 / 0.429 / 0.457 | 0.463 / 0.430 / 0.456 | 0.456 / 0.412 / 0.434 |
 | **XGBoost** | 0.444 / 0.370 / 0.340 | 0.462 / 0.418 / 0.446 | 0.462 / 0.421 / 0.446 | 0.458 / 0.419 / 0.438 |
+| `avg` = 0.5 × XGBoost + 0.5 × `ridge_pool` (PROVISIONAL) | 0.458 / 0.409 / 0.411 | 0.466 / 0.435 / 0.466 | 0.466 / 0.436 / 0.466 | 0.460 / 0.424 / 0.447 |
+
+*The `avg` row uses the provisional `ridge_pool` refit (section 10).*
 
 ![XGBoost vs linear](model_xgb/xgb_vs_linear.png)
 
-**Pooled.** XGBoost and Ridge are close. At H = 5 XGBoost is 0.003 ahead, which is the size of the seed noise. At H = 15 and H = 30 it is 0.008 behind. At H = 15 the day-level test puts this gap's 95% interval at −0.025 to +0.007 (p = 0.23, section 16), so it is not significant. Most of the uncertainty comes from variation between days, which is much larger than the seed noise.
+**Pooled.** XGBoost and Ridge are close. At H = 5 XGBoost is 0.003 ahead, which is the size of the seed noise. At H = 15 and H = 30 it is 0.008 behind. At H = 15 the day-level test puts this gap's 95% interval at −0.025 to +0.007 (provisional, section 10), so it is not significant. Most of the uncertainty comes from variation between days, which is much larger than the seed noise.
+
+**The average.** The equal-weight average of XGBoost and `ridge_pool` beats both models in every pooled set-up. In the pooled set-up it gains 0.007 / 0.008 / 0.013 over `ridge_pool`. These gains are tested in section 10 (provisional).
 
 **pooled+id.** As for the linear models, the asset intercepts change nothing.
 
@@ -234,9 +240,55 @@ The other XGBoost set-ups against pooled `ridge_pool` are reported as secondary 
 
 **Why this method.** The usual Newey-West version rejected a true null about 13% of the time in simulations with realistic autocorrelation. The fixed-b version rejected it 5.4% of the time. Its 95% intervals covered the true value 94.8% of the time.
 
-**Status.** The code (`Analysis /xgb_compare.py`) is finished and was tested on a dummy linear file. It is waiting for the per-row linear predictions (`model_linear/val_predictions_linear.parquet`, with columns idx, fold, pipeline, H, model, y_pred). When the file arrives, section 3 of `xgb_model.ipynb` produces the tests and the `avg` results with no code changes.
+**Status: PROVISIONAL.** Her per-row predictions have not arrived. The results below use `ridge_pool` refit with her own code (`Analysis /linear_repro.py`, run by `Analysis /run_final_grid.py`). In 47 of the 48 fold scores the refit matches her published R² to within 1e-4, and in most of them to within 1e-7. The exception is per_asset at H = 30 in fold 1, which is off by 0.001. When her file arrives, the same code reruns the grid with no changes.
 
-**Results.** *The full grid and the `avg` model are pending the per-row linear predictions.* Early results for H = 15 at the pooled and normalized set-ups, using a refit of `ridge_pool`, are in section 16. Pooled: XGBoost − `ridge_pool` = −0.008, 95% CI −0.025 to +0.007, p = 0.23. Normalized: +0.011, 95% CI +0.006 to +0.015, p < 0.001.
+Each set-up is compared with `ridge_pool` in the same set-up. Both models are scored on exactly the same rows in every cell. The Holm correction is applied within each horizon, over the 8 tests at that horizon (4 set-ups × 2 comparisons), separately for each loss. The intervals are 95% intervals and are not adjusted for multiple testing.
+
+*Squared error, PROVISIONAL. Difference in R² vs baseline (XGBoost − `ridge_pool`), with 95% CI and Holm-adjusted p.*
+
+| **Set-up** | **H = 5** | **H = 15** | **H = 30** |
+|----|----|----|----|
+| per_asset | −0.014 (−0.018 to −0.010), p < 0.001 | −0.043 (−0.055 to −0.030), p < 0.001 | −0.085 (−0.102 to −0.065), p < 0.001 |
+| pooled | +0.003 (0.000 to +0.005), p = 0.106 | −0.008 (−0.025 to +0.007), p = 0.565 | −0.007 (−0.027 to +0.010), p = 0.638 |
+| pooled+id | +0.002 (−0.001 to +0.004), p = 0.258 | −0.007 (−0.018 to +0.004), p = 0.565 | −0.008 (−0.031 to +0.014), p = 0.638 |
+| pooled+id+norm | +0.005 (+0.001 to +0.010), p = 0.098 | +0.011 (+0.006 to +0.015), p = 0.001 | +0.010 (+0.002 to +0.018), p = 0.114 |
+
+*Squared error, PROVISIONAL. `avg` − `ridge_pool`, same layout.*
+
+| **Set-up** | **H = 5** | **H = 15** | **H = 30** |
+|----|----|----|----|
+| per_asset | −0.001 (−0.003 to +0.002), p = 0.682 | −0.005 (−0.012 to +0.003), p = 0.565 | −0.014 (−0.025 to −0.002), p = 0.114 |
+| pooled | +0.007 (+0.005 to +0.008), p < 0.001 | +0.008 (+0.003 to +0.014), p = 0.032 | +0.013 (+0.004 to +0.020), p = 0.064 |
+| pooled+id | +0.006 (+0.004 to +0.007), p < 0.001 | +0.009 (+0.004 to +0.013), p = 0.005 | +0.012 (+0.002 to +0.021), p = 0.114 |
+| pooled+id+norm | +0.007 (+0.005 to +0.009), p < 0.001 | +0.016 (+0.014 to +0.018), p < 0.001 | +0.020 (+0.015 to +0.024), p < 0.001 |
+
+*QLIKE, PROVISIONAL. Mean daily QLIKE of `ridge_pool` minus that of the other model. Positive means the other model is better.*
+
+XGBoost − `ridge_pool`:
+
+| **Set-up** | **H = 5** | **H = 15** | **H = 30** |
+|----|----|----|----|
+| per_asset | +0.017 (−0.009 to +0.043), p = 0.168 | −0.014 (−0.023 to −0.004), p = 0.057 | −0.016 (−0.019 to −0.012), p < 0.001 |
+| pooled | +0.042 (+0.015 to +0.069), p = 0.027 | +0.004 (−0.001 to +0.009), p = 0.199 | +0.002 (−0.001 to +0.006), p = 0.554 |
+| pooled+id | +0.031 (+0.009 to +0.053), p = 0.034 | +0.005 (+0.001 to +0.009), p = 0.064 | +0.003 (−0.001 to +0.006), p = 0.554 |
+| pooled+id+norm | +0.020 (+0.002 to +0.037), p = 0.059 | +0.010 (+0.002 to +0.018), p = 0.064 | +0.007 (+0.001 to +0.013), p = 0.080 |
+
+`avg` − `ridge_pool`:
+
+| **Set-up** | **H = 5** | **H = 15** | **H = 30** |
+|----|----|----|----|
+| per_asset | +0.028 (+0.016 to +0.040), p = 0.001 | +0.001 (−0.003 to +0.005), p = 0.576 | −0.001 (−0.003 to +0.001), p = 0.554 |
+| pooled | +0.039 (+0.025 to +0.054), p < 0.001 | +0.008 (+0.006 to +0.010), p < 0.001 | +0.005 (+0.004 to +0.007), p < 0.001 |
+| pooled+id | +0.033 (+0.021 to +0.044), p < 0.001 | +0.008 (+0.007 to +0.010), p < 0.001 | +0.005 (+0.004 to +0.007), p < 0.001 |
+| pooled+id+norm | +0.023 (+0.015 to +0.031), p < 0.001 | +0.010 (+0.006 to +0.014), p < 0.001 | +0.007 (+0.004 to +0.010), p < 0.001 |
+
+**XGBoost against `ridge_pool`.** In the pooled set-ups no difference survives the Holm correction on squared error. At H = 5 the pooled interval just touches zero (0.000 to +0.005). In the normalized set-up XGBoost leads at every horizon, but only the H = 15 lead is significant after correction (+0.011, p = 0.001). per_asset XGBoost is significantly worse at every horizon. On QLIKE, pooled XGBoost is significantly better at H = 5 (p = 0.027) and not at H = 15 or H = 30.
+
+**The average.** `avg` beats `ridge_pool` in all nine pooled, pooled+id and normalized cells. Every one of the nine intervals excludes zero. After Holm, squared error is significant in seven of them. The two exceptions are pooled and pooled+id at H = 30 (p = 0.064 and 0.114). QLIKE is significant in all nine. In the pooled set-up at H = 15, `avg` gains +0.008 (+0.003 to +0.014) and is better on 80% of days. `avg` also has a higher R² than the best linear model in all nine of these cells (section 3), but that comparison has not been tested. Per asset, the average does not help, and at H = 30 it is worse (−0.014, 95% CI −0.025 to −0.002, Holm p = 0.114).
+
+**Why the average works.** When two forecasts have similar accuracy but make partly different errors, their average has a smaller error than either. That `avg` beats both models shows that this is the case here. This fits the earlier sections: the two models gain and lose in different segments (section 5), and they draw on the features differently (section 14).
+
+Files: `model_xgb/dm_grid_PROVISIONAL.csv` (all tests), `dm_grid_daily_PROVISIONAL.csv` (daily differences), `val_summary_with_avg_PROVISIONAL.csv` and `val_metrics_by_fold_with_avg_PROVISIONAL.csv` (scores), `ridge_pool_refit_check.csv` (refit vs her results).
 
 ## 11. Feature importance
 
@@ -392,7 +444,7 @@ The XGBoost − `ridge_pool` rows also give the first real confidence intervals 
 ## 17. Limitations and next steps
 
 - **Test set.** All numbers are validation results. July is untouched.
-- **Refit `ridge_pool`.** Sections 12 to 16 use `ridge_pool` refit with her code. It matches her published results to 1e-7, but the tables should be rerun on her own per-row export when it arrives. The same file will produce the remaining tests of section 10 and the `avg` model.
+- **Refit `ridge_pool` (PROVISIONAL).** Sections 10 and 12 to 16, and the `avg` row of section 3, use `ridge_pool` refit with her code. In 47 of 48 fold scores it matches her published R² to within 1e-4. The exception is per_asset at H = 30 in fold 1, which is off by 0.001. All of these results should be rerun on her own per-row export when it arrives.
 - **One seed** in the main run and in the ablation. Differences below about 0.003 should not be read as real. The day-level tests capture uncertainty over days, not over seeds.
 - **Tuning** used one fold and one horizon. per_asset was not tuned on its own. A per-asset tuning would probably narrow its gap, but too little data per asset is the main problem.
 - **Feature sets.** XGBoost uses all 285 features and `ridge_pool` uses the Lasso selection. An exact match would need the per-fold selected lists.
@@ -416,5 +468,6 @@ The XGBoost − `ridge_pool` rows also give the first real confidence intervals 
 | SHAP by block | about 2 min |
 | SHAP interactions | about 10 min |
 | Porting pairs into `ridge_pool` | about 10 min |
+| Section 10 grid (refit `ridge_pool`, 12 cells, DM tests) | about 16 min |
 
-*Files.* Code is in `Analysis /xgb_model.ipynb` with helpers in `Analysis /xgb_lib.py`, `xgb_compare.py` and `xgb_step4.py`. Sections 12 to 16 are run by `Analysis /run_step6.py` with `xgb_step6.py`; `linear_repro.py` is an unchanged copy of her linear fitting code. Settings are in `xgb_params.json`. Outputs are in `model_xgb/` and follow the file names in `model_linear/`.
+*Files.* Code is in `Analysis /xgb_model.ipynb` with helpers in `Analysis /xgb_lib.py`, `xgb_compare.py` and `xgb_step4.py`. Sections 12 to 16 are run by `Analysis /run_step6.py` with `xgb_step6.py`, and the section 10 grid by `Analysis /run_final_grid.py`; `linear_repro.py` is an unchanged copy of her linear fitting code. Settings are in `xgb_params.json`. Outputs are in `model_xgb/` and follow the file names in `model_linear/`.
