@@ -1,0 +1,24 @@
+{
+ "start": {
+  "max_depth": 4,
+  "learning_rate": 0.05,
+  "min_child_weight": 1,
+  "subsample": 1.0,
+  "colsample_bytree": 0.5,
+  "reg_alpha": 0.0,
+  "reg_lambda": 1.0
+ },
+ "final": {
+  "max_depth": 4,
+  "learning_rate": 0.05,
+  "min_child_weight": 1,
+  "subsample": 1.0,
+  "colsample_bytree": 0.5,
+  "reg_alpha": 0.0,
+  "reg_lambda": 1.0
+ },
+ "changed": {},
+ "seed_sd": 0.003756964749881168,
+ "tolerance": 0.007513929499762336,
+ "minutes": 2.931630067030589
+}

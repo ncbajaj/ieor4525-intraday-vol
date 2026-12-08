@@ -12,14 +12,16 @@ import os, sys, json, time, argparse, numpy as np, pandas as pd, xgboost as xgb
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import xgb_lib as L, xgb_compare as C, xgb_step6 as S6, her_static_norm as N
 
-ap = argparse.ArgumentParser(); ap.add_argument("--skip-a", action="store_true"); args = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("--skip-a", action="store_true")
+ap.add_argument("--static-params", default=None, help="json file with a \"final\" dict: settings for static pooled+id+norm (default: frozen rollz settings)")
+args = ap.parse_args()
 OUT = f"{L.ROOT}/model_xgb"; t0 = time.time()
 meta, fl, feats, Xraw, rblk, zc, Xz, zblk = L.load()
 PIPES, PIPE_ROWS, off, SEASONED, assets = L.build_pipes(meta, feats, Xraw, rblk, zc, Xz, zblk)
 A = meta.asset.to_numpy()
 XID = PIPES["pooled+id"][0]
 NORMIDX = np.where(np.isin(feats, fl.feature[fl.normalized].tolist()))[0]
-PARAMS = json.load(open(f"{OUT}/tuning_stage2.json"))["final"]["pooled+id+norm"]
+PARAMS = json.load(open(f"{OUT}/tuning_stage2.json"))["final"]["pooled+id+norm"] if args.static_params is None else json.load(open(args.static_params))["final"]
 print("static norm columns:", len(NORMIDX), "| params:", PARAMS, flush=True)
 
 # ---------------------------------------------------------------- Part A
