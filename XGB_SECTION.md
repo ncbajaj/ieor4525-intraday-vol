@@ -229,7 +229,7 @@ The final pooled model uses all rows and all features, so it is deterministic. I
 
 ## 10. Significance tests with confidence intervals
 
-Her latest report adds its own significance tests, compared with ours at the end of this section. This section tests the main comparisons:
+Her latest report adds its own significance tests, use the same procedure (see the end of this section). This section tests the main comparisons:
 
 - XGBoost against `ridge_pool`, in each set-up.
 - An equal-weight average of the two (`avg` = 0.5 × XGBoost + 0.5 × `ridge_pool`) against `ridge_pool`, in each set-up.
