@@ -8,16 +8,15 @@ All numbers are validation results on March to June 2021. July has not been touc
 
 ## 1. Summary
 
-- On R² vs baseline, pooled XGBoost and pooled Ridge are close. XGBoost is 0.003 ahead at H = 5 and 0.008 behind at H = 15 and H = 30.
+- **The average is the best forecaster.** The equal-weight average of XGBoost and `ridge_pool` (`avg`) has a higher R² than `ridge_pool` in all 12 pooled, pooled+id, pooled+id+norm and pooled+id+rollz cells. In the 9 pooled, pooled+id and rollz cells every 95% interval excludes zero. In the pooled set-up the gains are +0.007 / +0.008 / +0.013 (section 10).
+- On R² vs baseline, pooled XGBoost and pooled Ridge are close. XGBoost is 0.003 ahead at H = 5 and 0.008 behind at H = 15 and H = 30. With Holm correction within each horizon, none of these differences is significant on squared error.
 - XGBoost is better at the top-decile task. Ranking by its regression forecast gives an average precision of 0.50 / 0.59 / 0.60, against 0.47 / 0.58 / 0.58 for the linear regression forecast. A day-level bootstrap puts the gain at +0.021 / +0.018 / +0.017, and all three 95% intervals exclude zero.
-- Normalization hurts XGBoost much less than it hurts the linear models. In the normalized set-up XGBoost leads Ridge at every horizon.
+- **Normalization depends on the version.** Her report now has two. With the rolling 20-day z-score (pooled+id+rollz, the version used in our earlier runs), XGBoost loses much less than Ridge and leads it at every horizon (significant at H = 15: +0.011, 95% CI +0.006 to +0.015). With her new static per-asset standardization (pooled+id+norm), Ridge loses little, and XGBoost does not beat it. At H = 30 XGBoost is 0.029 behind (95% CI −0.054 to −0.002, Holm p = 0.16). XGBoost on the static version uses the rollz settings without retuning.
 - XGBoost gains where the linear model gains most: the first half hour and volatile markets. It loses ground in calm markets and in the early afternoon.
 - XGBoost trained on one asset at a time is weak. It needs the pooled data.
-- With Holm correction within each horizon, no pooled XGBoost vs `ridge_pool` difference is significant on squared error. In the normalized set-up XGBoost's lead is significant at H = 15 (+0.011, 95% CI +0.006 to +0.015). (Provisional, section 10.)
-- The equal-weight average of XGBoost and `ridge_pool` beats `ridge_pool` in every pooled and normalized cell. In the pooled set-up the gains are +0.007 / +0.008 / +0.013, and all three intervals exclude zero. (Provisional, section 10.)
 - No single feature block is significant for XGBoost once the others are present. Dropping the price block costs XGBoost 0.006 and Ridge 0.022.
-- XGBoost's advantage does not come from a few pairwise interactions. Twenty SHAP-chosen product terms close only 12% of the normalized gap.
-- Sections 10 and 12 to 16 use a refit of `ridge_pool` with her code and are PROVISIONAL until they are rerun on her per-row predictions.
+- XGBoost's advantage does not come from a few pairwise interactions. Twenty SHAP-chosen product terms close only 12% of the rollz gap.
+- Section 10 and the `avg` results use her own per-row predictions. Sections 12 to 16 use a refit of `ridge_pool` with her code, which matches her predictions to 1e-6 in the pooled set-up.
 
 ## 2. Set-up
 
@@ -33,30 +32,32 @@ All numbers are validation results on March to June 2021. July has not been touc
 
 `n_refit = round(trees_inner × training rows / inner-training rows)`
 
-The validation month is never used to choose anything. The average refit size is about 150 to 230 trees for the pooled set-up and 330 to 420 for the normalized one.
+The validation month is never used to choose anything. The average refit size is about 150 to 230 trees for the pooled set-up and 330 to 420 for the rolling-normalized one (pooled+id+rollz).
+
+**Normalized set-ups.** Her report now has two. pooled+id+rollz standardizes each asset's features over a rolling 20-day window and subtracts the asset's 22-day log RV from the target. It is the version our earlier runs called pooled+id+norm. pooled+id+norm now means static per-asset standardization: winsorize and standardize each asset's features with statistics from that fold's training window only, with the target unchanged. For XGBoost on the static version, her `group_scale()` function is copied unchanged (`Analysis /her_static_norm.py`) and applied in each fold, with inner-train statistics for early stopping. No global winsorizing or imputing is added, as for every other XGBoost set-up. It uses the settings tuned for rollz, without retuning.
 
 **per_asset.** The per_asset set-up uses the pooled settings without separate tuning. The number of trees is set per asset by early stopping on that asset's own inner split.
 
-**Seeds.** The main run uses one seed. The seed standard deviation from the tuning study (0.003 for pooled, 0.0009 for normalized, in R² vs baseline) is the noise floor for single-seed differences.
+**Seeds.** The main run uses one seed. The seed standard deviation from the tuning study (0.003 for pooled, 0.0009 for pooled+id+rollz, in R² vs baseline) is the noise floor for single-seed differences.
 
 ## 3. Results
 
-*R² vs baseline by training set-up and horizon (H = 5 / 15 / 30), mean over 4 folds.*
+*R² vs baseline by training set-up and horizon (H = 5 / 15 / 30), mean over 4 folds. Linear numbers are her current results.*
 
-| **Model** | **per_asset** | **pooled** | **pooled+id** | **pooled+id+norm** |
-|----|----|----|----|----|
-| Ridge, selected (`ridge_pool`) | 0.459 / 0.413 / 0.425 | 0.459 / 0.426 / 0.454 | 0.460 / 0.428 / 0.454 | 0.453 / 0.408 / 0.428 |
-| Best linear model | 0.460 / 0.413 / 0.425 | 0.463 / 0.429 / 0.457 | 0.463 / 0.430 / 0.456 | 0.456 / 0.412 / 0.434 |
-| **XGBoost** | 0.444 / 0.370 / 0.340 | 0.462 / 0.418 / 0.446 | 0.462 / 0.421 / 0.446 | 0.458 / 0.419 / 0.438 |
-| `avg` = 0.5 × XGBoost + 0.5 × `ridge_pool` (PROVISIONAL) | 0.458 / 0.409 / 0.411 | 0.466 / 0.435 / 0.466 | 0.466 / 0.436 / 0.466 | 0.460 / 0.424 / 0.447 |
-
-*The `avg` row uses the provisional `ridge_pool` refit (section 10).*
+| **Model** | **per_asset** | **pooled** | **pooled+id** | **pooled+id+norm** | **pooled+id+rollz** |
+|----|----|----|----|----|----|
+| Ridge, selected (`ridge_pool`) | 0.459 / 0.413 / 0.425 | 0.459 / 0.426 / 0.454 | 0.460 / 0.428 / 0.454 | 0.457 / 0.421 / 0.445 | 0.453 / 0.408 / 0.428 |
+| Best linear model | 0.460 / 0.413 / 0.425 | 0.463 / 0.429 / 0.457 | 0.463 / 0.430 / 0.456 | 0.460 / 0.425 / 0.449 | 0.456 / 0.412 / 0.434 |
+| **XGBoost** | 0.444 / 0.370 / 0.340 | 0.462 / 0.418 / 0.446 | 0.462 / 0.421 / 0.446 | 0.460 / 0.414 / 0.417 | 0.458 / 0.419 / 0.438 |
+| **`avg`** = 0.5 × XGBoost + 0.5 × `ridge_pool` | 0.458 / 0.409 / 0.411 | 0.466 / 0.435 / 0.466 | 0.466 / 0.436 / 0.466 | 0.464 / 0.431 / 0.452 | 0.460 / 0.424 / 0.447 |
 
 ![XGBoost vs linear](model_xgb/xgb_vs_linear.png)
 
-**Pooled.** XGBoost and Ridge are close. At H = 5 XGBoost is 0.003 ahead, which is the size of the seed noise. At H = 15 and H = 30 it is 0.008 behind. At H = 15 the day-level test puts this gap's 95% interval at −0.025 to +0.007 (provisional, section 10), so it is not significant. Most of the uncertainty comes from variation between days, which is much larger than the seed noise.
+*The figure shows the four set-ups of the first run, where the normalized one is pooled+id+rollz.*
 
-**The average.** The equal-weight average of XGBoost and `ridge_pool` beats both models in every pooled set-up. In the pooled set-up it gains 0.007 / 0.008 / 0.013 over `ridge_pool`. These gains are tested in section 10 (provisional).
+**Pooled.** XGBoost and Ridge are close. At H = 5 XGBoost is 0.003 ahead, which is the size of the seed noise. At H = 15 and H = 30 it is 0.008 behind. At H = 15 the day-level test puts this gap's 95% interval at −0.025 to +0.007 (section 10), so it is not significant. Most of the uncertainty comes from variation between days, which is much larger than the seed noise.
+
+**The average.** The equal-weight average of XGBoost and `ridge_pool` beats both models in every set-up except per_asset. In the pooled set-up it gains 0.007 / 0.008 / 0.013 over `ridge_pool`. It also beats the best linear model in all 12 of these cells, though that comparison has not been tested. The gains over `ridge_pool` are tested in section 10.
 
 **pooled+id.** As for the linear models, the asset intercepts change nothing.
 
@@ -64,24 +65,26 @@ The validation month is never used to choose anything. The average refit size is
 
 **Per asset in the pooled set-up.** At H = 5 XGBoost beats Ridge on 15 of 17 assets. At H = 15 it wins on 8 and at H = 30 on 6. NIO gains most at every horizon (+0.023 to +0.032). TGP and COIN lose most (down to −0.029). The full table is in `model_xgb/per_asset_r2_xgb_vs_ridge_pool.csv`.
 
-## 4. Normalization hurts XGBoost less
+## 4. Normalization: rolling and static
 
-The linear report finds that standardizing each asset's features (pooled+id+norm) costs 0.006 / 0.018 / 0.026 against pooled. Its explanation is that differences in magnitude between assets carry information, which standardization removes.
+Her report now compares two ways of standardizing each asset's features. The rolling version (pooled+id+rollz) uses each asset's last 20 days and moves the asset's volatility level into the target. The static version (pooled+id+norm) uses one mean and standard deviation per asset and fold, taken from the training window, and keeps the target unchanged.
 
-XGBoost loses much less.
+*Change in R² vs baseline from pooled to each normalized set-up (H = 5 / 15 / 30).*
 
-*Change in R² vs baseline from pooled to pooled+id+norm.*
+| **Model** | **pooled+id+rollz** | **pooled+id+norm (static)** |
+|----|----|----|
+| Ridge, selected | −0.007 / −0.018 / −0.026 | −0.002 / −0.006 / −0.008 |
+| XGBoost | −0.004 / +0.001 / −0.009 | −0.003 / −0.004 / −0.030 |
 
-| **Model** | **H = 5** | **H = 15** | **H = 30** |
-|----|----|----|----|
-| Ridge, selected | −0.006 | −0.018 | −0.026 |
-| XGBoost | −0.004 | +0.001 | −0.009 |
+**Rolling.** The rolling version hurts XGBoost much less than Ridge. XGBoost leads Ridge by 0.005 / 0.011 / 0.010, and the lead at H = 15 is significant after correction (section 10). This is the only set-up where XGBoost leads at every horizon.
 
-In the normalized set-up XGBoost leads Ridge by 0.005 / 0.011 / 0.010. This is the only set-up where it leads at every horizon.
+**Static.** The static version costs Ridge little. XGBoost does not gain from it. It is 0.003 ahead of Ridge at H = 5 and 0.007 behind at H = 15, neither significant. At H = 30 it is 0.029 behind (95% CI −0.054 to −0.002). That gap is significant before the Holm correction (p = 0.040) but not after it (p = 0.16). XGBoost is behind Ridge in all four folds at H = 30, by 0.004 to 0.070. The largest gap is in fold 2 (April), which is also the weakest month for pooled XGBoost. One caveat: XGBoost uses the settings tuned for the rolling version (depth 4, feature sampling 0.5). These may suit the static features less well.
 
-**A possible mechanism.** In the normalized set-up two kinds of input are left unstandardized: the asset identifiers and the market-wide `mkt_*` features. The `mkt_*` features describe the level of the whole market, not the level of each asset. Our hypothesis is that trees combine the two. An asset × market interaction lets the model rebuild each asset's own level, for example "this asset when market volatility is high". A linear model can only approximate this with a fixed offset per asset.
+**A possible mechanism for the rolling result.** In pooled+id+rollz two kinds of input are left unstandardized: the asset identifiers and the market-wide `mkt_*` features. The `mkt_*` features describe the level of the whole market, not the level of each asset. Our hypothesis was that trees combine the two. An asset × market interaction lets the model rebuild each asset's own level, for example "this asset when market volatility is high". A linear model can only approximate this with a fixed offset per asset.
 
-The permutation results (section 11) are consistent with this. After normalization, shuffling the asset identifiers costs 0.057 / 0.034 / 0.022 in R², and the cross-asset block, which holds the `mkt_*` features, grows from 0.004 / 0.017 / 0.026 to 0.017 / 0.047 / 0.075. Importance alone cannot show that the two act together. The SHAP interaction analysis (section 15) tested this directly. Asset-ID × `mkt_*` pairs do not rank highly. The market level enters mainly through interactions with each asset's own standardized volatility. Section 14 also shows that XGBoost keeps much more of the information in the standardized price features than Ridge does (42% of its attribution against 19%).
+The permutation results (section 11) are consistent with this. In pooled+id+rollz, shuffling the asset identifiers costs 0.057 / 0.034 / 0.022 in R², and the cross-asset block, which holds the `mkt_*` features, grows from 0.004 / 0.017 / 0.026 to 0.017 / 0.047 / 0.075. Importance alone cannot show that the two act together. The SHAP interaction analysis (section 15) tested this directly. Asset-ID × `mkt_*` pairs do not rank highly. The market level enters mainly through interactions with each asset's own standardized volatility. Section 14 also shows that XGBoost keeps much more of the information in the standardized price features than Ridge does (42% of its attribution against 19%).
+
+The static version leaves each asset's level changes over time in the features. That is the information the rolling version removes and that the trees seem to rebuild. This may be why XGBoost has no advantage there. The SHAP analyses were not repeated on the static version.
 
 ## 5. Time of day and volatility regime
 
@@ -149,13 +152,13 @@ The set-up is the same as in the linear report. Each asset in turn is left out o
 | Pooled, asset seen | 0.444 / 0.412 / 0.452 | 0.452 / 0.411 / 0.447 |
 | Pooled, asset left out | 0.436 / 0.394 / 0.421 | 0.439 / 0.388 / 0.412 |
 | per_asset | 0.444 / 0.395 / 0.419 | 0.428 / 0.348 / 0.331 |
-| Normalized, asset left out | 0.408 / 0.355 / 0.379 | 0.423 / 0.367 / 0.393 |
+| Rolling-normalized (rollz), asset left out | 0.408 / 0.355 / 0.379 | 0.423 / 0.367 / 0.393 |
 
 XGBoost transfers to an unseen asset about as well as Ridge. The loss from leaving the asset out is 0.013 / 0.023 / 0.035, a little larger than Ridge's 0.008 / 0.018 / 0.031.
 
 For Ridge, the left-out result is about what a model trained on that asset alone achieves. For XGBoost, a model that has never seen the asset matches the single-asset model at H = 5 (0.439 against 0.444) and beats it at H = 15 (0.388 against 0.348) and H = 30 (0.412 against 0.331). This is strong evidence that XGBoost needs pooling.
 
-With normalized features, XGBoost transfers better than Ridge (+0.015 / +0.012 / +0.014).
+With rolling-normalized (rollz) features, XGBoost transfers better than Ridge (+0.015 / +0.012 / +0.014).
 
 Assets that transfer poorly:
 
@@ -179,11 +182,11 @@ XGBoost's result does not come from filled minutes. In windows with no filled mi
 
 ## 9. Hyperparameter study
 
-The settings were chosen on the inner split of fold 1 at H = 15, separately for the pooled and normalized set-ups. pooled+id and per_asset use the pooled settings. The validation months were not used.
+The settings were chosen on the inner split of fold 1 at H = 15, separately for the pooled and rolling-normalized (pooled+id+rollz) set-ups. pooled+id and per_asset use the pooled settings. The static pooled+id+norm uses the rollz settings. The validation months were not used.
 
 **Search.** A coordinate search changes one parameter at a time while the others stay fixed, and repeats until nothing changes. Every candidate uses early stopping on the inner validation part.
 
-**Noise check.** A single-seed search can pick settings that win by chance. Each candidate was therefore refit with three seeds. Two candidates count as tied if they differ by less than twice the seed standard deviation (0.006 for pooled, 0.0018 for normalized). A tie goes to XGBoost's default value.
+**Noise check.** A single-seed search can pick settings that win by chance. Each candidate was therefore refit with three seeds. Two candidates count as tied if they differ by less than twice the seed standard deviation (0.006 for pooled, 0.0018 for rollz). A tie goes to XGBoost's default value.
 
 **What each parameter does.**
 
@@ -196,7 +199,7 @@ The settings were chosen on the inner split of fold 1 at H = 15, separately for 
 
 *Final settings.*
 
-| **Parameter** | **Default** | **pooled** | **pooled+id+norm** |
+| **Parameter** | **Default** | **pooled** | **pooled+id+rollz** |
 |----|----|----|----|
 | max_depth | 6 | 6 | 4 |
 | learning_rate | 0.3 | 0.05 | 0.05 |
@@ -211,9 +214,9 @@ The settings were chosen on the inner split of fold 1 at H = 15, separately for 
 **What matters.**
 
 - **Learning rate** is the most important choice. Rates of 0.05 or less give the same result. At 0.1 and 0.2 the inner R² falls by 0.006 to 0.018. A rate of 0.05 was kept because 0.01 needs five to six times as many trees for no gain.
-- **Depth** matters for the normalized set-up. Depth 4 is best there. Depth 8 loses 0.027 and depth 10 loses 0.046. In the pooled set-up depth 6 is best, and depths 3 to 10 lie within 0.010.
+- **Depth** matters for the rollz set-up. Depth 4 is best there. Depth 8 loses 0.027 and depth 10 loses 0.046. In the pooled set-up depth 6 is best, and depths 3 to 10 lie within 0.010.
 - **Leaf size** matters for the pooled set-up. A minimum of 500 rows per leaf is 0.007 better than the default of 1.
-- **Row sampling, feature sampling and the two penalties** make little difference. Most values lie within the noise band, so the defaults were kept. The one exception is feature sampling of 0.5 in the normalized set-up.
+- **Row sampling, feature sampling and the two penalties** make little difference. Most values lie within the noise band, so the defaults were kept. The one exception is feature sampling of 0.5 in the rollz set-up.
 
 The single-seed search had picked row sampling of 0.7, feature sampling of 0.3 and a small L1 penalty. The three-seed check showed that these gains were within noise.
 
@@ -223,12 +226,10 @@ The final pooled model uses all rows and all features, so it is deterministic. I
 
 ## 10. Significance tests with confidence intervals
 
-The linear report lists "no confidence intervals" as a limitation. This section adds them for the main comparisons:
+Her latest report adds its own significance tests, compared with ours at the end of this section. This section tests the main comparisons:
 
-- XGBoost (pooled) against `ridge_pool` (pooled).
-- An equal-weight average of the two (`avg` = 0.5 × XGBoost + 0.5 × `ridge_pool`) against `ridge_pool`.
-
-The other XGBoost set-ups against pooled `ridge_pool` are reported as secondary results.
+- XGBoost against `ridge_pool`, in each set-up.
+- An equal-weight average of the two (`avg` = 0.5 × XGBoost + 0.5 × `ridge_pool`) against `ridge_pool`, in each set-up.
 
 **Method.**
 
@@ -240,55 +241,93 @@ The other XGBoost set-ups against pooled `ridge_pool` are reported as secondary 
 
 **Why this method.** The usual Newey-West version rejected a true null about 13% of the time in simulations with realistic autocorrelation. The fixed-b version rejected it 5.4% of the time. Its 95% intervals covered the true value 94.8% of the time.
 
-**Status: PROVISIONAL.** Her per-row predictions have not arrived. The results below use `ridge_pool` refit with her own code (`Analysis /linear_repro.py`, run by `Analysis /run_final_grid.py`). In 47 of the 48 fold scores the refit matches her published R² to within 1e-4, and in most of them to within 1e-7. The exception is per_asset at H = 30 in fold 1, which is off by 0.001. When her file arrives, the same code reruns the grid with no changes.
+**Data.** `ridge_pool` comes from her per-row predictions (`model_linear/val_predictions_linear.parquet`). Her file reproduces her published fold scores to 1e-10. Both models are scored on exactly the same rows in every cell. The Holm correction is applied within each horizon, over the 10 tests at that horizon (5 set-ups × 2 comparisons), separately for each loss. The intervals are 95% intervals and are not adjusted for multiple testing.
 
-Each set-up is compared with `ridge_pool` in the same set-up. Both models are scored on exactly the same rows in every cell. The Holm correction is applied within each horizon, over the 8 tests at that horizon (4 set-ups × 2 comparisons), separately for each loss. The intervals are 95% intervals and are not adjusted for multiple testing.
-
-*Squared error, PROVISIONAL. Difference in R² vs baseline (XGBoost − `ridge_pool`), with 95% CI and Holm-adjusted p.*
+*Squared error. Difference in R² vs baseline (XGBoost − `ridge_pool`), with 95% CI and Holm-adjusted p.*
 
 | **Set-up** | **H = 5** | **H = 15** | **H = 30** |
 |----|----|----|----|
-| per_asset | −0.014 (−0.018 to −0.010), p < 0.001 | −0.043 (−0.055 to −0.030), p < 0.001 | −0.085 (−0.102 to −0.065), p < 0.001 |
-| pooled | +0.003 (0.000 to +0.005), p = 0.106 | −0.008 (−0.025 to +0.007), p = 0.565 | −0.007 (−0.027 to +0.010), p = 0.638 |
-| pooled+id | +0.002 (−0.001 to +0.004), p = 0.258 | −0.007 (−0.018 to +0.004), p = 0.565 | −0.008 (−0.031 to +0.014), p = 0.638 |
-| pooled+id+norm | +0.005 (+0.001 to +0.010), p = 0.098 | +0.011 (+0.006 to +0.015), p = 0.001 | +0.010 (+0.002 to +0.018), p = 0.114 |
+| per_asset | −0.014 (−0.018 to −0.010), p < 0.001 | −0.043 (−0.055 to −0.030), p < 0.001 | −0.085 (−0.102 to −0.066), p < 0.001 |
+| pooled | +0.003 (0.000 to +0.005), p = 0.141 | −0.008 (−0.025 to +0.007), p = 0.748 | −0.007 (−0.027 to +0.010), p = 0.745 |
+| pooled+id | +0.002 (−0.001 to +0.004), p = 0.388 | −0.007 (−0.018 to +0.004), p = 0.748 | −0.008 (−0.031 to +0.014), p = 0.745 |
+| pooled+id+norm | +0.003 (−0.002 to +0.007), p = 0.408 | −0.007 (−0.016 to +0.004), p = 0.748 | −0.029 (−0.054 to −0.002), p = 0.160 |
+| pooled+id+rollz | +0.005 (+0.001 to +0.010), p = 0.113 | +0.011 (+0.006 to +0.015), p = 0.002 | +0.010 (+0.002 to +0.018), p = 0.153 |
 
-*Squared error, PROVISIONAL. `avg` − `ridge_pool`, same layout.*
+*Squared error. `avg` − `ridge_pool`, same layout.*
 
 | **Set-up** | **H = 5** | **H = 15** | **H = 30** |
 |----|----|----|----|
-| per_asset | −0.001 (−0.003 to +0.002), p = 0.682 | −0.005 (−0.012 to +0.003), p = 0.565 | −0.014 (−0.025 to −0.002), p = 0.114 |
-| pooled | +0.007 (+0.005 to +0.008), p < 0.001 | +0.008 (+0.003 to +0.014), p = 0.032 | +0.013 (+0.004 to +0.020), p = 0.064 |
-| pooled+id | +0.006 (+0.004 to +0.007), p < 0.001 | +0.009 (+0.004 to +0.013), p = 0.005 | +0.012 (+0.002 to +0.021), p = 0.114 |
-| pooled+id+norm | +0.007 (+0.005 to +0.009), p < 0.001 | +0.016 (+0.014 to +0.018), p < 0.001 | +0.020 (+0.015 to +0.024), p < 0.001 |
+| per_asset | −0.001 (−0.003 to +0.002), p = 0.696 | −0.005 (−0.012 to +0.003), p = 0.748 | −0.014 (−0.025 to −0.003), p = 0.136 |
+| pooled | +0.007 (+0.005 to +0.008), p < 0.001 | +0.008 (+0.003 to +0.014), p = 0.040 | +0.013 (+0.004 to +0.020), p = 0.085 |
+| pooled+id | +0.006 (+0.004 to +0.007), p < 0.001 | +0.009 (+0.004 to +0.013), p = 0.006 | +0.012 (+0.002 to +0.021), p = 0.153 |
+| pooled+id+norm | +0.007 (+0.004 to +0.009), p < 0.001 | +0.010 (+0.005 to +0.015), p = 0.006 | +0.006 (−0.006 to +0.019), p = 0.745 |
+| pooled+id+rollz | +0.007 (+0.005 to +0.009), p < 0.001 | +0.016 (+0.014 to +0.018), p < 0.001 | +0.020 (+0.015 to +0.024), p < 0.001 |
 
-*QLIKE, PROVISIONAL. Mean daily QLIKE of `ridge_pool` minus that of the other model. Positive means the other model is better.*
+*QLIKE. Mean daily QLIKE of `ridge_pool` minus that of the other model. Positive means the other model is better.*
 
 XGBoost − `ridge_pool`:
 
 | **Set-up** | **H = 5** | **H = 15** | **H = 30** |
 |----|----|----|----|
-| per_asset | +0.017 (−0.009 to +0.043), p = 0.168 | −0.014 (−0.023 to −0.004), p = 0.057 | −0.016 (−0.019 to −0.012), p < 0.001 |
-| pooled | +0.042 (+0.015 to +0.069), p = 0.027 | +0.004 (−0.001 to +0.009), p = 0.199 | +0.002 (−0.001 to +0.006), p = 0.554 |
-| pooled+id | +0.031 (+0.009 to +0.053), p = 0.034 | +0.005 (+0.001 to +0.009), p = 0.064 | +0.003 (−0.001 to +0.006), p = 0.554 |
-| pooled+id+norm | +0.020 (+0.002 to +0.037), p = 0.059 | +0.010 (+0.002 to +0.018), p = 0.064 | +0.007 (+0.001 to +0.013), p = 0.080 |
+| per_asset | +0.017 (−0.009 to +0.043), p = 0.508 | −0.014 (−0.023 to −0.004), p = 0.079 | −0.016 (−0.019 to −0.012), p < 0.001 |
+| pooled | +0.042 (+0.015 to +0.069), p = 0.040 | +0.004 (−0.001 to +0.009), p = 0.299 | +0.002 (−0.001 to +0.006), p = 0.554 |
+| pooled+id | +0.031 (+0.009 to +0.053), p = 0.056 | +0.005 (+0.001 to +0.009), p = 0.092 | +0.003 (−0.001 to +0.006), p = 0.554 |
+| pooled+id+norm | −0.020 (−0.061 to +0.021), p = 0.596 | −0.004 (−0.012 to +0.004), p = 0.527 | −0.005 (−0.008 to −0.002), p = 0.028 |
+| pooled+id+rollz | +0.021 (+0.004 to +0.037), p = 0.090 | +0.010 (+0.002 to +0.018), p = 0.092 | +0.007 (+0.002 to +0.013), p = 0.066 |
 
 `avg` − `ridge_pool`:
 
 | **Set-up** | **H = 5** | **H = 15** | **H = 30** |
 |----|----|----|----|
-| per_asset | +0.028 (+0.016 to +0.040), p = 0.001 | +0.001 (−0.003 to +0.005), p = 0.576 | −0.001 (−0.003 to +0.001), p = 0.554 |
+| per_asset | +0.028 (+0.016 to +0.040), p = 0.002 | +0.001 (−0.003 to +0.005), p = 0.580 | −0.001 (−0.003 to +0.001), p = 0.554 |
 | pooled | +0.039 (+0.025 to +0.054), p < 0.001 | +0.008 (+0.006 to +0.010), p < 0.001 | +0.005 (+0.004 to +0.007), p < 0.001 |
 | pooled+id | +0.033 (+0.021 to +0.044), p < 0.001 | +0.008 (+0.007 to +0.010), p < 0.001 | +0.005 (+0.004 to +0.007), p < 0.001 |
-| pooled+id+norm | +0.023 (+0.015 to +0.031), p < 0.001 | +0.010 (+0.006 to +0.014), p < 0.001 | +0.007 (+0.004 to +0.010), p < 0.001 |
+| pooled+id+norm | +0.006 (−0.011 to +0.024), p = 0.596 | +0.004 (+0.001 to +0.007), p = 0.092 | +0.003 (+0.001 to +0.004), p = 0.020 |
+| pooled+id+rollz | +0.023 (+0.015 to +0.031), p < 0.001 | +0.010 (+0.006 to +0.014), p < 0.001 | +0.007 (+0.005 to +0.010), p < 0.001 |
 
-**XGBoost against `ridge_pool`.** In the pooled set-ups no difference survives the Holm correction on squared error. At H = 5 the pooled interval just touches zero (0.000 to +0.005). In the normalized set-up XGBoost leads at every horizon, but only the H = 15 lead is significant after correction (+0.011, p = 0.001). per_asset XGBoost is significantly worse at every horizon. On QLIKE, pooled XGBoost is significantly better at H = 5 (p = 0.027) and not at H = 15 or H = 30.
+**XGBoost against `ridge_pool`.** In the pooled set-ups no difference survives the Holm correction on squared error. At H = 5 the pooled interval just excludes zero (0.000 to +0.005), but the Holm p is 0.14. In pooled+id+rollz XGBoost leads at every horizon, and the H = 15 lead survives the correction (+0.011, p = 0.002). In the static pooled+id+norm it never leads significantly, and at H = 30 it is behind (−0.029, interval −0.054 to −0.002, Holm p = 0.16). per_asset XGBoost is significantly worse at every horizon. On QLIKE, pooled XGBoost is better at H = 5 (Holm p = 0.040) and not at H = 15 or H = 30.
 
-**The average.** `avg` beats `ridge_pool` in all nine pooled, pooled+id and normalized cells. Every one of the nine intervals excludes zero. After Holm, squared error is significant in seven of them. The two exceptions are pooled and pooled+id at H = 30 (p = 0.064 and 0.114). QLIKE is significant in all nine. In the pooled set-up at H = 15, `avg` gains +0.008 (+0.003 to +0.014) and is better on 80% of days. `avg` also has a higher R² than the best linear model in all nine of these cells (section 3), but that comparison has not been tested. Per asset, the average does not help, and at H = 30 it is worse (−0.014, 95% CI −0.025 to −0.002, Holm p = 0.114).
+**The average.** `avg` has a higher R² than `ridge_pool` in all 12 cells outside per_asset. In the 9 pooled, pooled+id and rollz cells every interval excludes zero. In the static pooled+id+norm cells the intervals exclude zero at H = 5 and H = 15 but not at H = 30 (+0.006, −0.006 to +0.019). After Holm, squared error is significant in 9 of the 12 cells. The three exceptions are all at H = 30: pooled (p = 0.085), pooled+id (p = 0.153) and pooled+id+norm (p = 0.745). In the pooled set-up at H = 15, `avg` gains +0.008 (+0.003 to +0.014) and is better on 80% of days. Per asset, the average does not help, and at H = 30 it is worse (−0.014, −0.025 to −0.003, Holm p = 0.136).
 
-**Why the average works.** When two forecasts have similar accuracy but make partly different errors, their average has a smaller error than either. That `avg` beats both models shows that this is the case here. This fits the earlier sections: the two models gain and lose in different segments (section 5), and they draw on the features differently (section 14).
+**Why the average works.** When two forecasts have similar accuracy but make partly different errors, their average has a smaller error than either. That `avg` beats both models shows that this is the case here.
 
-Files: `model_xgb/dm_grid_PROVISIONAL.csv` (all tests), `dm_grid_daily_PROVISIONAL.csv` (daily differences), `val_summary_with_avg_PROVISIONAL.csv` and `val_metrics_by_fold_with_avg_PROVISIONAL.csv` (scores), `ridge_pool_refit_check.csv` (refit vs her results).
+**Comparison with her significance tests.** Her `Analysis /significance_tests.py` also works at the day level. It does not treat rows as independent. It sums each loss difference over all assets and minutes of a day and tests the daily series. Three things differ from our method:
+
+- Her variance is plain Newey-West with 3 lags and normal p-values, which is the version that over-rejects in our simulations.
+- Her 95% intervals resample days independently, so they ignore the autocorrelation between days (0.1 to 0.4 here).
+- She does not correct for multiple tests.
+
+She does not test XGBoost, so we share no pairs directly. To compare the methods, we ran our test on her 21 `ridge_pool` set-up comparisons, using her predictions and her row set (`model_xgb/method_check_her_pairs.csv`). Our point estimates equal hers to 1e-12, and every direction agrees. Her p-values match our plain Newey-West ones. Our intervals are about twice as wide (median ratio 2.2). Of her 17 results significant at 5%, 13 remain significant with our test. The four that do not are static pooled+id+norm against pooled at all three horizons, and pooled+id against per_asset at H = 5.
+
+| **H** | **Test** | **Her estimate (95% CI), p** | **Our 95% CI, p** |
+|----|----|----|----|
+| 5 | pooled+id vs pooled | +0.001 (0.000 to +0.001), p = 0.099 | −0.001 to +0.002, p = 0.269 |
+| 5 | pooled vs per_asset | +0.001 (0.000 to +0.002), p = 0.206 | −0.001 to +0.003, p = 0.217 |
+| 5 | pooled+id vs per_asset | +0.002 (0.000 to +0.003), p = 0.028 | 0.000 to +0.004, p = 0.088 |
+| 5 | pooled+id+norm vs pooled+id | −0.003 (−0.005 to −0.002), p < 0.001 | −0.006 to 0.000, p = 0.031 |
+| 5 | pooled+id+norm vs pooled | −0.003 (−0.004 to −0.001), p = 0.012 | −0.007 to +0.002, p = 0.190 |
+| 5 | pooled+id+norm vs pooled+id+rollz | +0.005 (+0.004 to +0.007), p < 0.001 | +0.001 to +0.009, p = 0.012 |
+| 5 | pooled+id+rollz vs pooled | −0.008 (−0.010 to −0.006), p < 0.001 | −0.012 to −0.003, p = 0.003 |
+| 15 | pooled+id vs pooled | +0.001 (0.000 to +0.002), p = 0.126 | −0.002 to +0.004, p = 0.350 |
+| 15 | pooled vs per_asset | +0.013 (+0.009 to +0.017), p < 0.001 | +0.004 to +0.022, p = 0.008 |
+| 15 | pooled+id vs per_asset | +0.015 (+0.010 to +0.019), p < 0.001 | +0.006 to +0.023, p = 0.005 |
+| 15 | pooled+id+norm vs pooled+id | −0.007 (−0.010 to −0.005), p < 0.001 | −0.014 to −0.002, p = 0.018 |
+| 15 | pooled+id+norm vs pooled | −0.006 (−0.009 to −0.003), p = 0.004 | −0.015 to +0.003, p = 0.142 |
+| 15 | pooled+id+norm vs pooled+id+rollz | +0.014 (+0.009 to +0.018), p < 0.001 | +0.004 to +0.023, p = 0.011 |
+| 15 | pooled+id+rollz vs pooled | −0.020 (−0.024 to −0.016), p < 0.001 | −0.028 to −0.011, p < 0.001 |
+| 30 | pooled+id vs pooled | +0.001 (−0.002 to +0.003), p = 0.777 | −0.005 to +0.006, p = 0.788 |
+| 30 | pooled vs per_asset | +0.028 (+0.019 to +0.037), p < 0.001 | +0.011 to +0.045, p = 0.004 |
+| 30 | pooled+id vs per_asset | +0.029 (+0.020 to +0.037), p < 0.001 | +0.011 to +0.047, p = 0.005 |
+| 30 | pooled+id+norm vs pooled+id | −0.010 (−0.014 to −0.005), p < 0.001 | −0.016 to −0.003, p = 0.009 |
+| 30 | pooled+id+norm vs pooled | −0.009 (−0.014 to −0.004), p = 0.007 | −0.020 to +0.001, p = 0.083 |
+| 30 | pooled+id+norm vs pooled+id+rollz | +0.020 (+0.011 to +0.028), p < 0.001 | +0.001 to +0.039, p = 0.043 |
+| 30 | pooled+id+rollz vs pooled | −0.029 (−0.036 to −0.021), p < 0.001 | −0.045 to −0.012, p = 0.002 |
+
+*Uncorrected p-values in both columns. Her p is two-sided Newey-West. Ours is fixed-b.*
+
+Her report's claims that are based on those four comparisons should be read as not significant under a test that controls its error rate.
+
+Files: `model_xgb/dm_grid.csv` (all tests), `dm_grid_daily.csv` (daily differences), `val_summary_with_avg.csv` and `val_metrics_by_fold_with_avg.csv` (scores), `her_export_check.csv` (her predictions vs her tables and vs our refit), `val_predictions_static_norm.parquet` and `hyperparams_static_norm.csv` (XGBoost on static pooled+id+norm). The code is `Analysis /run_her_export.py` and `Analysis /run_method_check.py`. The earlier provisional run on the refit (`*_PROVISIONAL.csv`) is kept for reference. Its numbers differ from these by at most 0.001 in R².
 
 ## 11. Feature importance
 
@@ -301,7 +340,7 @@ Both are diagnostics only. Nothing was chosen with them.
 
 *R² drop when a whole block is shuffled (H = 5 / 15 / 30).*
 
-| **Block** | **pooled** | **pooled+id+norm** |
+| **Block** | **pooled** | **pooled+id+rollz** |
 |----|----|----|
 | price | 0.533 / 1.546 / 2.546 | 0.168 / 0.392 / 0.597 |
 | quote | 0.022 / 0.079 / 0.087 | 0.023 / 0.057 / 0.076 |
@@ -333,7 +372,7 @@ Section 6 shows that ranking by the XGBoost forecast finds the most volatile int
 
 The gain is real at every horizon. All three intervals exclude zero. It is largest and most certain at H = 5.
 
-The `ridge_pool` predictions here come from refitting her model with her own code (`Analysis /linear_repro.py`). Its average precision matches her report to the fourth decimal, and its R² matches her results to 1e-7 in every fold and horizon. The table should still be rerun on her own export when it arrives.
+The `ridge_pool` predictions here come from refitting her model with her own code (`Analysis /linear_repro.py`). Its average precision matches her report to the fourth decimal. Its predictions match her per-row export to within 1e-6 in every fold and horizon, so the table would not change on her file.
 
 ## 13. Block ablation with significance tests
 
@@ -373,7 +412,7 @@ Both are in units of the log target, so they can be compared directly. The cross
 
 *Share of the total mean |block SHAP| (H = 15, all validation rows, 4 folds). XGBoost / `ridge_pool`.*
 
-| **Block** | **pooled** | **pooled+id+norm** |
+| **Block** | **pooled** | **pooled+id+rollz** |
 |----|----|----|
 | price | 63% / 55% | 42% / 19% |
 | quote | 13% / 9% | 14% / 10% |
@@ -388,7 +427,7 @@ Both are in units of the log target, so they can be compared directly. The cross
 
 In the pooled set-up the two models use the blocks in a similar way. XGBoost leans a little more on price and quote volatility. Ridge spreads more weight over calendar, activity and market features.
 
-Normalization separates them. Ridge's reliance on the price block falls from 55% to 19%, and it moves weight to market-wide features, calendar, activity and the asset dummies. XGBoost still takes 42% from the price block. The mean absolute price contribution is 0.171 for XGBoost and 0.094 for Ridge. Once the asset's own volatility is standardized, a straight line gets much less out of it. Trees still do.
+Rolling normalization (rollz) separates them. Ridge's reliance on the price block falls from 55% to 19%, and it moves weight to market-wide features, calendar, activity and the asset dummies. XGBoost still takes 42% from the price block. The mean absolute price contribution is 0.171 for XGBoost and 0.094 for Ridge. Once the asset's own volatility is standardized, a straight line gets much less out of it. Trees still do.
 
 Ridge uses the asset dummies more than XGBoost does (9% against 6%). The asset identity does not seem to be where XGBoost's advantage comes from. Section 15 looks at this more closely.
 
@@ -398,11 +437,11 @@ The two kinds of SHAP use slightly different reference points: tree structure fo
 
 SHAP interaction values split each feature's contribution further into a main effect and pairwise interaction effects. They were computed for XGBoost at H = 15 on 2,000 random validation rows per fold (8,000 in total). The strength of a pair is its mean absolute interaction effect.
 
-**Interactions are spread out.** The top 20 pairs carry only 10% of the total pair strength in the pooled model and 9% in the normalized one.
+**Interactions are spread out.** The top 20 pairs carry only 10% of the total pair strength in the pooled model and 9% in the rollz one.
 
 **Pooled.** All of the top 20 pairs combine volatility measures of the same asset over different windows, for example `logrv_15` × `rv_30` and `rv_30` × `parkinson_15`. The trees combine short and long windows in a non-linear way.
 
-**Normalized.** Six of the top 20 pairs combine one of the asset's standardized volatility features with the market's volatility level (`mkt_logrv_15`, `mkt_logrv_30`). Examples are `rv_since_open_z` × `mkt_logrv_15` (rank 4) and `gk_5_z` × `mkt_logrv_15` (rank 6). At block level, price × `mkt_*` is the strongest interaction between two different blocks (0.0135). It is six times the asset ID × `mkt_*` interaction (0.0022).
+**pooled+id+rollz.** Six of the top 20 pairs combine one of the asset's standardized volatility features with the market's volatility level (`mkt_logrv_15`, `mkt_logrv_30`). Examples are `rv_since_open_z` × `mkt_logrv_15` (rank 4) and `gk_5_z` × `mkt_logrv_15` (rank 6). At block level, price × `mkt_*` is the strongest interaction between two different blocks (0.0135). It is six times the asset ID × `mkt_*` interaction (0.0022).
 
 **The asset-ID hypothesis is not supported in its stated form.** The best single asset dummy × `mkt_*` pair ranks 91st (`id_UBS` × `mkt_logrv_15`). All 240 such pairs together carry 1.3% of the pair strength. If the 16 dummies are treated as one input, asset ID × `mkt_logrv_15` ranks 27th, and all asset ID pairs together carry 6.4%.
 
@@ -418,11 +457,11 @@ If XGBoost's advantage came from a few pairwise interactions, giving them to Rid
 2. SHAP interactions are computed on 2,000 inner-validation rows, and the 20 strongest pairs are taken.
 3. The products of the 20 pairs are added to the features. `ridge_pool` is refit with her code: the same Lasso selection on the original features, with the 20 products always included and λ re-chosen on the inner split.
 
-This was done in the pooled set-up as asked, and in the normalized set-up, where XGBoost leads.
+This was done in the pooled set-up as asked, and in the rollz set-up, where XGBoost leads.
 
 *R² vs baseline at H = 15 (mean of 4 folds) and day-level tests.*
 
-| | **pooled** | **pooled+id+norm** |
+| | **pooled** | **pooled+id+rollz** |
 |----|----|----|
 | `ridge_pool` | 0.426 | 0.408 |
 | `ridge_pool` + 20 products | 0.428 | 0.409 |
@@ -433,22 +472,23 @@ This was done in the pooled set-up as asked, and in the normalized set-up, where
 | Share of the gap closed | n/a (Ridge already ahead) | 12% |
 | Top-decile AP: Ridge / Ridge + products / XGBoost | 0.575 / 0.576 / 0.593 | 0.568 / 0.567 / 0.592 |
 
-**Normalized.** The products help Ridge a little, and the gain is just significant (p = 0.045). They close only 12% of the gap. XGBoost stays ahead by 0.010, and the gap is clearly significant. The products do not help with ranking the top decile. They add about 0.002 in each time-of-day and regime segment. That closes 6% of the gap at the open and 12% in volatile markets, where XGBoost's lead is largest.
+**pooled+id+rollz.** The products help Ridge a little, and the gain is just significant (p = 0.045). They close only 12% of the gap. XGBoost stays ahead by 0.010, and the gap is clearly significant. The products do not help with ranking the top decile. They add about 0.002 in each time-of-day and regime segment. That closes 6% of the gap at the open and 12% in volatile markets, where XGBoost's lead is largest.
 
 **Pooled.** Ridge is already ahead of XGBoost on R², so there is no gap to close. The products add a non-significant 0.002. In the segments where XGBoost leads Ridge (the open, the last hour, volatile markets), they close 5% to 50% of a gap of 0.005 to 0.021. All of these gains are 0.003 or less.
 
 **What this means.** XGBoost's advantage does not come from a few pairwise interactions that a linear model could copy. The interactions are not small in total. In a check on fold 1, the summed absolute pairwise effects were 1.1 to 1.4 times the summed absolute main effects. But they are spread thinly over thousands of pairs (section 15), and the trees also use thresholds and curvature that a product term cannot express. A linear model would need far more than 20 terms to copy this.
 
-The XGBoost − `ridge_pool` rows also give the first real confidence intervals for the main comparison at H = 15. They use the refit `ridge_pool` (see section 12).
+The XGBoost − `ridge_pool` rows use the refit `ridge_pool`. They match the section 10 results on her own predictions: −0.008 (−0.025 to +0.007) pooled and +0.011 (+0.006 to +0.015) for rollz.
 
 ## 17. Limitations and next steps
 
 - **Test set.** All numbers are validation results. July is untouched.
-- **Refit `ridge_pool` (PROVISIONAL).** Sections 10 and 12 to 16, and the `avg` row of section 3, use `ridge_pool` refit with her code. In 47 of 48 fold scores it matches her published R² to within 1e-4. The exception is per_asset at H = 30 in fold 1, which is off by 0.001. All of these results should be rerun on her own per-row export when it arrives.
+- **Refit `ridge_pool`.** Section 10 and the `avg` results use her own per-row predictions. Sections 12 to 16 use `ridge_pool` refit with her code. In the pooled set-up the refit predictions match hers to within 1e-6 per row. In pooled+id+rollz the fold R² match to within 2e-4. The largest gap is per_asset at H = 30 in fold 1. There the refit's R² is 0.417 and hers is 0.418, a difference of 0.001. No section 12 to 16 result uses per_asset.
+- **Static pooled+id+norm** was added late. XGBoost uses the rollz settings without retuning, and the SHAP and interaction analyses were not repeated on it.
 - **One seed** in the main run and in the ablation. Differences below about 0.003 should not be read as real. The day-level tests capture uncertainty over days, not over seeds.
 - **Tuning** used one fold and one horizon. per_asset was not tuned on its own. A per-asset tuning would probably narrow its gap, but too little data per asset is the main problem.
 - **Feature sets.** XGBoost uses all 285 features and `ridge_pool` uses the Lasso selection. An exact match would need the per-fold selected lists.
-- **SHAP interactions** use 2,000 rows per fold. The pairs chosen in section 16 vary between folds: 62% of the pooled choices and 38% of the normalized ones recur in at least three of the four folds. Lower ranks are noisy.
+- **SHAP interactions** use 2,000 rows per fold. The pairs chosen in section 16 vary between folds: 62% of the pooled choices and 38% of the rollz ones recur in at least three of the four folds. Lower ranks are noisy.
 - **Cross-asset features in the leave-one-asset-out test** are not rebuilt without the left-out asset. This is the same as in the linear report.
 
 ## Appendix. Runtime and files
@@ -462,12 +502,14 @@ The XGBoost − `ridge_pool` rows also give the first real confidence intervals 
 | Main run (4 set-ups × 3 horizons × 4 folds) | about 14 min |
 | Feature importance | about 5 min |
 | Classification | about 8 min |
-| Leave-one-asset-out (raw and normalized, 3 horizons) | about 80 min |
+| Leave-one-asset-out (raw and rollz, 3 horizons) | about 80 min |
 | PR-AUC bootstrap (with `ridge_pool` refit, 3 horizons) | about 3 min |
 | Block ablation (8 retrains × 4 folds) | about 7 min |
 | SHAP by block | about 2 min |
 | SHAP interactions | about 10 min |
 | Porting pairs into `ridge_pool` | about 10 min |
-| Section 10 grid (refit `ridge_pool`, 12 cells, DM tests) | about 16 min |
+| Section 10 provisional grid (refit `ridge_pool`) | about 16 min |
+| XGBoost on static pooled+id+norm (3 horizons × 4 folds) | about 6 min |
+| Section 10 grid on her predictions (15 cells, DM tests) | about 1 min |
 
-*Files.* Code is in `Analysis /xgb_model.ipynb` with helpers in `Analysis /xgb_lib.py`, `xgb_compare.py` and `xgb_step4.py`. Sections 12 to 16 are run by `Analysis /run_step6.py` with `xgb_step6.py`, and the section 10 grid by `Analysis /run_final_grid.py`; `linear_repro.py` is an unchanged copy of her linear fitting code. Settings are in `xgb_params.json`. Outputs are in `model_xgb/` and follow the file names in `model_linear/`.
+*Files.* Code is in `Analysis /xgb_model.ipynb` with helpers in `Analysis /xgb_lib.py`, `xgb_compare.py` and `xgb_step4.py`. Sections 12 to 16 are run by `Analysis /run_step6.py` with `xgb_step6.py`, and the section 10 grid by `Analysis /run_her_export.py` (the provisional version by `run_final_grid.py`). `her_static_norm.py` is an unchanged copy of her static normalization code; `linear_repro.py` is an unchanged copy of her linear fitting code. Settings are in `xgb_params.json`. Outputs are in `model_xgb/` and follow the file names in `model_linear/`.
