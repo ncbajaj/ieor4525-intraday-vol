@@ -27,7 +27,7 @@
 
 The project asks one question: using past trade and quote data, can the volatility of the next 5, 15 or 30 minutes be forecast better than by simply assuming it will equal the volatility of the last 5, 15 or 30 minutes? This report answers it for linear models.
 
-The answer is yes. A linear regression reduces the squared error of that naive forecast by 43--46\% at all three horizons. Three findings explain the result:
+The answer is yes. A linear regression reduces the squared error of that naive forecast by 43--46\% at all three horizons. Four findings explain the result:
 
 \begin{itemize}
 \item
@@ -35,7 +35,7 @@ The answer is yes. A linear regression reduces the squared error of that naive f
 \item
   \textbf{Which linear model is used does not matter once assets are pooled.} Lasso, Ridge and OLS, with or without feature selection, give the same accuracy to within 0.007. Standardising the features asset by asset does not help either. For single-asset models a penalty or a feature selection step is necessary.
 \item
-  \textbf{Most of the gain comes from past volatility.} Features built from past prices alone deliver about 90\% of the improvement. Quote data adds a small amount, and only when assets are pooled.
+  \textbf{Most of the gain comes from past volatility.} Features built from past prices alone deliver about 90\% of the improvement. Quote data adds a small amount, mainly when assets are pooled.
 \item
   \textbf{The main differences are statistically significant.} The improvement over the baseline, the advantage of pooling at $H = 15$ and $H = 30$, and the contributions of the price, cross-asset and quote features all pass a test that allows for dependence within and between trading days and corrects for the number of comparisons. Eight hand-picked interaction terms add nothing of practical size.
 \end{itemize}
@@ -202,7 +202,7 @@ Every model in this report is a linear regression of the log target on the featu
 \begin{equation}\label{eq:linear}
 y(i,t) = \alpha + \beta_1 x_1(i,t) + \beta_2 x_2(i,t) + \dots + \beta_K x_K(i,t) + \text{error},
 \end{equation}
-where $i$ is the asset, $t$ the minute and $x_1, \dots, x_K$ the features. The baseline is the special case with a single feature, $x_1 = \log(\mathrm{RV}_H + \varepsilon)$, and the coefficients fixed at $\alpha = 0$ and $\beta_1 = 1$. Every model is therefore an extension of the baseline: it estimates the coefficients instead of fixing them, and it adds more features.
+where $i$ is the asset, $t$ the minute and $x_1, \dots, x_K$ the features. The baseline is the special case with a single feature, $x_1 = \log(\mathrm{RV}_H + \varepsilon)$, and the coefficients fixed at $\alpha = 0$ and $\beta_1 = 1$. Every model is therefore an extension of the baseline: it estimates the coefficients instead of fixing them, and it adds more features. The nesting is approximate in one detail: the log-volatility features of the model use a constant of 1e-6 inside the logarithm instead of $\varepsilon$.
 
 Three things are varied in this regression: the estimator, the feature set, and the way the 17 assets are combined. Each answers a different question.
 
@@ -358,7 +358,7 @@ Ridge, all & 0.460 / 0.411 / 0.423 & 0.463 / 0.429 / 0.456 & 0.463 / 0.428 / 0.4
 \end{longtable}
 \endgroup
 
-\textbf{Training pipelines.} The pooled model is the best or joint best at every horizon. At $H = 5$ the four set-ups are within 0.003 of each other. At $H = 15$ pooled leads per\_asset by 0.013 (0.426 against 0.413) and at $H = 30$ by 0.029 (0.454 against 0.425). The relation between features and future volatility is therefore largely common across assets, and the extra data from pooling is worth more than the freedom to fit each asset separately. Adding asset-specific intercepts (pooled+id) changes nothing. Standardising the features asset by asset (pooled+id+norm) is slightly worse than pooled, by 0.002 / 0.006 / 0.008. Removing the differences in scale between assets does not help a linear model here; a likely reason is that those differences carry information about the asset.
+\textbf{Training pipelines.} The pooled model is the best or joint best at every horizon. At $H = 5$ the four set-ups are within about 0.003 of each other. At $H = 15$ pooled leads per\_asset by 0.013 (0.426 against 0.413) and at $H = 30$ by 0.029 (0.454 against 0.425). The relation between features and future volatility is therefore largely common across assets, and the extra data from pooling is worth more than the freedom to fit each asset separately. Adding asset-specific intercepts (pooled+id) changes nothing. Standardising the features asset by asset (pooled+id+norm) is slightly worse than pooled, by 0.002 / 0.006 / 0.008. Removing the differences in scale between assets does not help a linear model here; a likely reason is that those differences carry information about the asset.
 
 \begingroup\small
 \begin{longtable}{@{}
@@ -402,7 +402,7 @@ To see which features produce the 43--46\% improvement, the regression is built 
 
 \begin{itemize}
 \item
-  \textbf{Step 1.} One feature, the same one the baseline uses: $y = \alpha + \beta \log(\mathrm{RV}_H)$. The only change from the baseline is that $\alpha$ and $\beta$ are estimated.
+  \textbf{Step 1.} One feature, the trailing log volatility over the same H minutes that the baseline uses: $y = \alpha + \beta \log(\mathrm{RV}_H)$. The intercept and slope are estimated, and the feature is prepared as in every later step (a constant of 1e-6 inside the logarithm, then winsorised and standardised), so this step differs from the baseline in slightly more than the two coefficients.
 \item
   \textbf{Step 2.} Three features, past volatility at a short, a medium and a long window: $y = \alpha + \beta_1 \log(\mathrm{RV}_5) + \beta_2 \log(\mathrm{RV}_{30}) + \beta_3 \log(\mathrm{RV}_{120})$. This is the HAR model, the standard benchmark in the volatility literature.
 \item
@@ -419,11 +419,11 @@ To see which features produce the 43--46\% improvement, the regression is built 
 
 \subsection{Results}\label{sec:7.2}
 
-\textbf{Step 1: estimating two coefficients already helps.} Using the baseline's own variable but with a fitted intercept and slope removes 11--17\% of the baseline's error. The trailing realised volatility is a noisy measurement, and a fitted intercept and slope correct for that noise by pulling extreme values back towards the average.
+\textbf{Step 1: refitting the baseline's variable already helps.} A model with this single feature and a fitted intercept and slope removes 11--17\% of the baseline's error. The trailing realised volatility is a noisy measurement, and a fitted intercept and slope correct for that noise by pulling extreme values back towards the average.
 
 \textbf{Steps 2 and 3: past volatility accounts for about 90\% of the total.} After step 3 the model uses nothing but past prices, and $R^2$ is 0.448 / 0.396 / 0.403 at $H = 5$ / 15 / 30, against 0.463 / 0.429 / 0.456 for the full model. That is 97\%, 92\% and 88\% of the final improvement. Within these steps the horizons differ. At $H = 5$ the three HAR variables alone reach 0.379, or 82\% of the final figure. At $H = 30$ they reach only 0.221 (48\%), and the richer volatility measures of step 3 (ranges, jumps, time-of-day profiles) add another 0.18.
 
-\textbf{Steps 4--10: the other seven blocks together add 0.015 / 0.033 / 0.053.} Their contribution grows with the horizon but stays small. The largest single additions at $H = 30$ are cross-asset (+0.017), daily (+0.011), calendar (+0.009) and quote (+0.008). Liquidity and order flow add nothing.
+\textbf{Steps 4--10: the other seven blocks together add 0.015 / 0.033 / 0.053.} Their contribution grows with the horizon but stays small. The largest single additions at $H = 30$ are cross-asset (+0.017), daily (+0.011), calendar (+0.009) and quote (+0.009). Liquidity adds nothing, and order flow adds only 0.002 at $H = 30$.
 
 A step-by-step result depends on the order of the steps: a block added late can only contribute what earlier blocks have not already captured. As a check, each block was also removed on its own from the full model.
 
@@ -445,7 +445,7 @@ The project asks specifically what quotes add to trades. For this, the model wit
 \caption{Increase in $R^2$ when quote and order-flow features are added to trade-based features (Ridge).}\label{fig:4}
 \end{figure}
 
-In the three pooled set-ups quote data adds 0.002--0.003 at $H = 5$, 0.008--0.014 at $H = 15$ and 0.012--0.020 at $H = 30$. In per-asset models it adds nothing. The effect of quotes is real but small, and one asset's history is too short to estimate it; seventeen assets together are enough. Compared with the 0.40--0.45 that past volatility provides, the contribution of quotes is more than an order of magnitude smaller.
+In the three pooled set-ups quote data adds 0.002--0.003 at $H = 5$, 0.008--0.014 at $H = 15$ and 0.012--0.020 at $H = 30$. In per-asset models it adds almost nothing ($-$0.001 / +0.004 / 0.000). The effect of quotes is real but small, and one asset's history is too short to estimate it reliably; seventeen assets together are enough. Compared with the 0.40--0.45 that past volatility provides, the contribution of quotes is more than an order of magnitude smaller.
 
 \section{Window Size Sensitivity}\label{sec:8}
 
@@ -459,7 +459,7 @@ Features of the form ``the last $N$ minutes'' were computed for several $N$. To 
 
 Among single windows, 30 minutes is best at all three horizons; the best window is not the one equal to the forecast horizon. A short window is a noisy measure of current volatility and a long one is out of date, and 30 minutes balances the two.
 
-No single window matches the full set, but three windows do. A short, a medium and a long window (5 + 30 + 120) are within 0.002 of all six. The set suggested in the project brief (1 + 5 + 15 + 30) is equally good at $H = 5$ and 0.001--0.002 lower at $H = 15$ and $H = 30$: what matters is covering the range from short to long, not the number of windows. All differences in this section are small, at most 0.02.
+No single window matches the full set, but three windows nearly do. A short, a medium and a long window (5 + 30 + 120) are within 0.003 of all six. The set suggested in the project brief (1 + 5 + 15 + 30) is 0.001 / 0.002 / 0.005 below all six, slightly behind 5 + 30 + 120 at $H = 15$ and $H = 30$: what matters is covering the range from short to long, not the number of windows. All differences in this section are small, at most 0.02.
 
 \section{Statistical Significance}\label{sec:9}
 
@@ -491,7 +491,7 @@ pooled+id+norm against the rolling control & +0.005 (0.074) & +0.014 (0.046) & +
 \end{longtable}
 \endgroup
 
-The improvement over the baseline is beyond doubt. Pooling is significantly better than separate models at $H = 15$ and $H = 30$, but not at $H = 5$, where the two are equivalent. Asset-specific intercepts make no significant difference. The static per-asset standardisation has a lower $R^2$ than plain pooling at every horizon, but the difference is not significant: all three 95\% intervals include zero. It has a higher $R^2$ than the rolling control at every horizon and the 95\% intervals exclude zero, but after the Holm correction the difference is significant only at $H = 15$. The rolling control itself is significantly worse than plain pooling at all three horizons (appendix~\ref{app:F}).
+The improvement over the baseline is beyond doubt. Pooling is significantly better than separate models at $H = 15$ and $H = 30$, but not at $H = 5$, where no significant difference is found. Asset-specific intercepts make no significant difference. The static per-asset standardisation has a lower $R^2$ than plain pooling at every horizon, but the difference is not significant: all three 95\% intervals include zero. Against pooled+id it is significantly worse at $H = 30$ only (adjusted p = 0.037). It has a higher $R^2$ than the rolling control at every horizon and the 95\% intervals exclude zero, but after the Holm correction the difference is significant only at $H = 15$. The rolling control itself is significantly worse than plain pooling at all three horizons (appendix~\ref{app:F}).
 
 \begingroup\small
 \begin{longtable}{@{}
@@ -622,7 +622,7 @@ All minutes filled & 1.4\% / 0.1\% / 0.0\% & 0.139 & $-$0.015 & -- \\
 \end{longtable}
 \endgroup
 
-The improvement does not depend on filled minutes: in windows with none at all, which are three quarters or more of the sample, the model removes 41--46\% of the baseline's error. It is somewhat larger in partly filled windows at $H = 5$ and $H = 15$. Windows in which every minute is filled have a target of exactly zero; they are almost all in TGP and USX, and there the model is little or no better than the baseline.
+The improvement does not depend on filled minutes: in windows with none at all, which are 73--83\% of the sample, the model removes 41--46\% of the baseline's error. It is somewhat larger in partly filled windows at $H = 5$ and $H = 15$. Windows in which every minute is filled have a target of exactly zero; they are almost all in TGP and USX, and there the model is little or no better than the baseline.
 
 \section{Limitations and Next Steps}\label{sec:12}
 
@@ -1607,7 +1607,7 @@ All six windows & 285 & 0.456 & 0.456 & 0.455 & 0.412 & 0.412 & 0.409 & 0.433 & 
 \clearpage
 \section{Significance tests}\label{app:F}
 
-Change in $R^2$ with a 95\% fixed-b interval, the Diebold--Mariano p-value (p), the same p-value after the Holm correction (Holm p) and, for nested models, the one-sided Clark--West p-value (CW p). Squared-error differences are averaged within each asset and day and then across assets (86 days). The variance uses a Bartlett kernel with 17 lags, and p-values and intervals use fixed-b critical values simulated for this sample size. The Holm correction is applied within each horizon over all comparisons in the table. The change in $R^2$ is the average over the four validation months, while the interval is built from the daily averages, so the interval is not exactly centred on it. The last two columns count the validation months (of 4) and the assets (of 17) in which the difference is positive. The Clark--West test asks whether the larger model contains any information at all and is significant far more easily than the Diebold--Mariano test, which asks whether the forecasts are actually more accurate.
+Change in $R^2$ with a 95\% fixed-b interval, the Diebold--Mariano p-value (p), the same p-value after the Holm correction (Holm p) and, for nested models, a one-sided Clark--West p-value (CW p). Squared-error differences are averaged within each asset and day and then across assets (86 days). The variance uses a Bartlett kernel with 17 lags, and p-values and intervals use fixed-b critical values simulated for this sample size. The Holm correction is applied within each horizon over all comparisons in the table; the intervals are not adjusted. The change in $R^2$ is the average over the four validation months, while the interval is for the day-weighted loss difference expressed in $R^2$ units, so the two are slightly different quantities and the interval is not exactly centred on the change. The last two columns count the validation months (of 4) and the assets (of 17) in which the difference is positive. The Clark--West column is a supplementary diagnostic. It adjusts the squared-error comparison for the noise added by the extra parameters of the larger model, and is therefore significant far more easily than the Diebold--Mariano test, which asks whether the forecasts are actually more accurate. It is not Holm-adjusted, and because every model is re-tuned and its features re-selected in each comparison, its reference distribution is only approximate.
 
 \begingroup\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{longtable}{@{}
