@@ -255,10 +255,10 @@ Lasso removes features as part of the fit. For OLS and Ridge, the same can be ac
 \endhead
 \bottomrule
 \endlastfoot
-Lasso & All 285 offered; Lasso keeps about two thirds \\
+Lasso & All 285 offered; Lasso keeps 60--80\% of them \\
 OLS on all features & All 285, no penalty \\
-OLS on selected features & Only the 70--100 features kept by a stricter Lasso \\
-Ridge on selected features & The same 70--100 features \\
+OLS on selected features & Only the features kept by a stricter Lasso (about 70 at $H = 5$, 90 at $H = 15$ and 105 at $H = 30$) \\
+Ridge on selected features & The same selected features \\
 Ridge on all features & All 285 \\
 \end{longtable}
 \endgroup
@@ -358,7 +358,7 @@ Ridge, all & 0.460 / 0.411 / 0.423 & 0.463 / 0.429 / 0.456 & 0.463 / 0.428 / 0.4
 \end{longtable}
 \endgroup
 
-\textbf{Training pipelines.} The pooled model is the best or joint best at every horizon. At $H = 5$ the four set-ups are within about 0.003 of each other. At $H = 15$ pooled leads per\_asset by 0.013 (0.426 against 0.413) and at $H = 30$ by 0.029 (0.454 against 0.425). The relation between features and future volatility is therefore largely common across assets, and the extra data from pooling is worth more than the freedom to fit each asset separately. Adding asset-specific intercepts (pooled+id) changes nothing. Standardising the features asset by asset (pooled+id+norm) is slightly worse than pooled, by 0.002 / 0.006 / 0.008. Removing the differences in scale between assets does not help a linear model here; a likely reason is that those differences carry information about the asset.
+\textbf{Training pipelines.} The pooled model is the best or joint best at every horizon. At $H = 5$ the four set-ups are within about 0.003 of each other. At $H = 15$ pooled leads per\_asset by 0.013 (0.426 against 0.413) and at $H = 30$ by 0.029 (0.454 against 0.425). This suggests that the relation between features and future volatility is largely common across assets, and that the extra data from pooling is worth more than the freedom to fit each asset separately. Adding asset-specific intercepts (pooled+id) changes nothing. Standardising the features asset by asset (pooled+id+norm) is slightly worse than pooled, by 0.002 / 0.006 / 0.008. Removing the differences in scale between assets does not help a linear model here; a likely reason is that those differences carry information about the asset.
 
 \begingroup\small
 \begin{longtable}{@{}
@@ -388,7 +388,7 @@ pooled+id+rollz (control) & Per asset, rolling 20 days & log RV minus log of 22-
 
 The rolling control is clearly worse than the static version, by 0.005 / 0.013 / 0.018. This supports the choice made in section~\ref{sec:5.4}: once the slow-moving level of volatility is taken out of the features, subtracting it from the target does not fully restore it.
 
-\textbf{Estimators and feature selection.} In the pooled set-ups the five models differ by at most 0.007. Neither the kind of penalty nor the number of features matters; even OLS on all 285 features, with no penalty and no selection, is as accurate as the others, because several hundred thousand training rows are enough to estimate 285 coefficients. Ridge on about 90 selected features is as accurate as Ridge on all 285.
+\textbf{Estimators and feature selection.} In the pooled set-ups the five models differ by at most 0.007. Neither the kind of penalty nor the number of features matters; even OLS on all 285 features, with no penalty and no selection, is as accurate as the others, because several hundred thousand training rows are enough to estimate 285 coefficients. Ridge on the 70 to 105 selected features is as accurate as Ridge on all 285.
 
 The per\_asset set-up is different. OLS on all features fails completely, with a squared error two to three times that of the baseline at $H = 15$ and $H = 30$: one asset's history is too short for 285 unpenalised coefficients. OLS on the selected features is usable but 0.009--0.015 below Ridge at $H = 15$ and $H = 30$. With little data, a penalty or a selection step is necessary; with pooled data it is not.
 
@@ -575,7 +575,7 @@ The eight terms together raise $R^2$ by less than 0.001 at every horizon, and th
 
 Five further analyses test how far the main result can be trusted.
 
-\textbf{Time of day and volatility regime.} At $H = 5$ the improvement is the same at every time of day and in calm and volatile markets alike. At $H = 15$ and $H = 30$ it is largest in the first half hour and when the market is volatile. In those conditions volatility is temporarily high and about to fall; the baseline assumes it will persist, while the model has learned that it reverts.
+\textbf{Time of day and volatility regime.} At $H = 5$ the improvement is similar at every time of day and in calm and volatile markets (0.45 to 0.47 throughout). At $H = 15$ and $H = 30$ it is largest in the first half hour and when the market is volatile. A likely explanation is that in those conditions volatility is temporarily high and tends to fall back: the baseline assumes it will persist, whereas the model can allow for reversion.
 
 \begin{figure}[H]
 \centering
@@ -591,9 +591,9 @@ Five further analyses test how far the main result can be trusted.
 \caption{Left: average precision (PR-AUC) for the top-10\% label. Right: predicted probability against observed frequency for the logistic model.}\label{fig:7}
 \end{figure}
 
-\textbf{Leave-one-asset-out.} Each asset in turn was left out of training and then forecast with the pooled model on the original features. The average $R^2$ falls only from 0.444 / 0.412 / 0.452 to 0.436 / 0.394 / 0.421, which is what a model trained on that asset alone achieves (0.444 / 0.395 / 0.419). This confirms that the pooled model has learned relations common to all assets. Two assets transfer poorly: UBS (0.151 against 0.393 at $H = 30$) and ASML (0.311 against 0.404). The held-out asset is excluded from training, scaling and tuning, but it still enters the market-wide features of the other assets, so the test is of coefficients that have never seen the asset, not of a market without it.
+\textbf{Leave-one-asset-out.} Each asset in turn was left out of training and then forecast with the pooled model on the original features. The average $R^2$ falls only from 0.444 / 0.412 / 0.452 to 0.436 / 0.394 / 0.421, which is what a model trained on that asset alone achieves (0.444 / 0.395 / 0.419). This supports the view that the pooled model has learned relations common to all assets. Two assets transfer poorly: UBS (0.151 against 0.393 at $H = 30$) and ASML (0.311 against 0.404). The held-out asset is excluded from training, scaling and tuning, but it still enters the market-wide features of the other assets, so the test is of coefficients that have never seen the asset, not of a market without it.
 
-\textbf{Sensitivity to $\varepsilon$.} At $H = 15$ and $H = 30$ the results do not change with $\varepsilon$. At $H = 5$ they do: 2.2\% of five-minute intervals have zero volatility, almost all in TGP and USX, and with a very small $\varepsilon$ these rows dominate the squared error. Among the values tried (1e-8 to 1e-3), $\varepsilon$ = 1e-4 gives the best model at $H = 5$.
+\textbf{Sensitivity to $\varepsilon$.} Models trained with different values of $\varepsilon$ (1e-8 to 1e-3) are compared on a common scale: each forecast is converted back to volatility and scored against the target and baseline with $\varepsilon$ = 1e-4. At $H = 30$ the choice hardly matters ($R^2$ vs baseline of 0.453 to 0.456). At $H = 15$ only the smallest value is worse (0.415 at 1e-8 against 0.425 to 0.427 for the others). At $H = 5$ the choice matters a great deal (0.224 at 1e-8 against 0.460 at 1e-4): 2.2\% of five-minute intervals have zero volatility, almost all in TGP and USX, and with a very small $\varepsilon$ these rows dominate the squared error. $\varepsilon$ = 1e-4 gives the best model at $H = 5$ and $H = 15$ and is within 0.002 of the best at $H = 30$. This value was chosen on the validation months.
 
 \textbf{Intervals that contain filled minutes.} A minute with no trade is filled with the last price and has a zero return, so part of the target reflects whether trading occurs at all. To see whether the improvement depends on such intervals, the validation rows are split by the number of filled minutes in the forecast window.
 
@@ -1157,7 +1157,7 @@ pooled+id+rollz & ridge\_pool & 0.253 & 0.187 & 0.428 & 0.148 & 0.887 & 0.414 & 
 \clearpage
 \section{Step-by-step and drop-one-block results for every set-up}\label{app:D}
 
-$R^2$ vs baseline. In each feature subset and each fold the penalties are re-chosen inside the training window. ``$-$ block'' removes one block from the full set; ``+ block'' adds blocks cumulatively in the order shown. The ols column is OLS on the features Lasso keeps inside that subset. Feature counts are for the pooled pipeline; pooled+id and pooled+id+norm additionally always keep the 16 asset dummies.
+$R^2$ vs baseline. In each feature subset and each fold the penalties are re-chosen inside the training window. ``$-$ block'' removes one block from the full set; ``+ block'' adds blocks cumulatively in the order shown. The ols column is OLS on the features Lasso keeps inside that subset. Feature counts are for the pooled pipeline; pooled+id, pooled+id+norm and pooled+id+rollz additionally always keep the 16 asset dummies.
 
 \begingroup\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{longtable}{@{}
@@ -1402,7 +1402,7 @@ Trade + quote + order flow & 237 & 0.455 & 0.455 & 0.455 & 0.408 & 0.408 & 0.408
 \clearpage
 \section{Window results for every set-up}\label{app:E}
 
-$R^2$ vs baseline. Windowed features keep only the stated windows; features without a window are always kept. ``Best k per family'' ranks the windows of each family by the within-asset Spearman correlation with the target in that fold's training window.
+$R^2$ vs baseline. Windowed features keep only the stated windows; features without a window are always kept. ``Best k per family'' ranks the windows of each family by the within-asset Spearman correlation with the target in that fold's training window. Feature counts are for the pooled pipeline; pooled+id, pooled+id+norm and pooled+id+rollz additionally always keep the 16 asset dummies.
 
 \begingroup\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{longtable}{@{}
