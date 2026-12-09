@@ -1,0 +1,59 @@
+{
+  "n_threads": 4,
+  "seed": 4525,
+  "lqr_n_fit": 50000,
+  "lqr_n_tune": 20000,
+  "lqr_alphas": [
+    0,
+    0.0001,
+    0.001,
+    0.01
+  ],
+  "xgb_grid": {
+    "max_depth": [
+      4,
+      8
+    ],
+    "learning_rate": [
+      0.05,
+      0.1
+    ],
+    "min_child_weight": [
+      20,
+      100
+    ]
+  },
+  "xgb_n_tune": 400000,
+  "xgb_params_path": null,
+  "xgb_max_trees": 2000,
+  "mondrian_min_n": 50,
+  "lqr_solver": "highs-ipm",
+  "mode": "full",
+  "dataset_signature": {
+    "feature_list.csv": "9f2d892c114bdad0ff608d0fad59fb86492cb6145784c403267a1b0d6c5914bd",
+    "features.parquet": "937caea770ac76ed77ccc159d40af5f10855573b51cb54258b79a631ee2383ca",
+    "features_norm.parquet": "e680ec9f64b713148ca95a671fe3f3a0697701b53d34ab40eecaff7deccdf128"
+  },
+  "git_commit": "f68671480e4b0a741dd6df406dc66fa07a8b0634",
+  "selection": {
+    "pipelines": [
+      "pooled"
+    ],
+    "H": [
+      5,
+      15,
+      30
+    ],
+    "folds": [
+      "fold1",
+      "fold2",
+      "fold3",
+      "fold4"
+    ],
+    "models": [
+      "lqr",
+      "xgb",
+      "bench"
+    ]
+  }
+}

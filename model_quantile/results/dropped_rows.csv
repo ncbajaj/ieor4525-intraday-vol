@@ -1,0 +1,13 @@
+pipeline,H,fold,n_dropped_inner_val,n_dropped_val
+pooled,5,fold1,0,0
+pooled,5,fold2,0,0
+pooled,5,fold3,0,0
+pooled,5,fold4,0,0
+pooled,15,fold1,0,0
+pooled,15,fold2,0,0
+pooled,15,fold3,0,0
+pooled,15,fold4,0,0
+pooled,30,fold1,0,0
+pooled,30,fold2,0,0
+pooled,30,fold3,0,0
+pooled,30,fold4,0,0
