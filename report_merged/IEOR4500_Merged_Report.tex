@@ -16,7 +16,7 @@
 \setlength{\emergencystretch}{3em}
 \setlength{\LTcapwidth}{\linewidth}
 
-\title{Forecasting Intraday Volatility from Trade and Quote Activity:\\Linear Models and XGBoost\\[0.6ex]
+\title{Forecasting Intraday Volatility from Trade and Quote Activity:\\Linear Models, XGBoost and Prediction Intervals\\[0.6ex]
   \large IEOR 4500 $\cdot$ Validation results (March--June 2021)}
 \author{}
 \date{}
@@ -46,9 +46,11 @@ The answer is yes. Either model reduces the squared error of that naive forecast
   \textbf{Both models identify the most volatile intervals far better than the baseline.} Ranking by the linear forecast raises average precision for the top-decile label from 0.37--0.44 to 0.47--0.58. XGBoost adds a further 0.02, which is significant at every horizon.
 \item
   \textbf{XGBoost's advantage is not a few interactions.} Eight hand-picked interaction terms add nothing to the linear model, and twenty products chosen from XGBoost's SHAP interaction values close only 12\% of the gap in the one set-up where XGBoost leads.
+\item
+  \textbf{The uncertainty of a forecast can be stated reliably.} Quantile versions of both models give a band meant to contain the outcome 80\% of the time. After conformal calibration the bands contain it 79.6--80.6\% of the time and are 15--22\% narrower than a band built on the baseline. Coverage is lower, 74--78\%, for the two illiquid assets.
 \end{itemize}
 
-Sections~\ref{sec:2}--\ref{sec:4} describe the data, the forecasting target, the evaluation measures and tests, and the features. Section~\ref{sec:5} covers the linear models and section~\ref{sec:xgb} XGBoost. Section~\ref{sec:cmp} compares the two directly. Section~\ref{sec:cls} treats the top-decile classification, section~\ref{sec:11} the robustness checks and section~\ref{sec:12} the limitations. Detailed definitions and complete tables are in the appendix. All numbers are validation results; the July test month has not been used.
+Sections~\ref{sec:2}--\ref{sec:4} describe the data, the forecasting target, the evaluation measures and tests, and the features. Section~\ref{sec:5} covers the linear models and section~\ref{sec:xgb} XGBoost. Section~\ref{sec:cmp} compares the two directly. Section~\ref{sec:cls} treats the top-decile classification, section~\ref{sec:q} prediction intervals, section~\ref{sec:11} the robustness checks and section~\ref{sec:12} the limitations. Detailed definitions and complete tables are in the appendix. All numbers are validation results; the July test month has not been used.
 
 \section{Data}\label{sec:2}
 
@@ -196,6 +198,9 @@ Spearman correlation & Rank correlation of $y$ and $\hat{y}$ & Whether intervals
 Within-asset versions & $R^2$ vs baseline and Spearman computed for each asset, then averaged & The same, with every asset counting equally and differences in level between assets removed \\
 Average precision & Area under the precision--recall curve for the top-10\% label & Whether the most volatile intervals are ranked first (section~\ref{sec:cls}) \\
 Brier score, calibration error & Squared error and binned error of a predicted probability & Whether a predicted probability of 30\% comes true 30\% of the time (section~\ref{sec:cls}) \\
+Coverage, width & Share of outcomes inside the forecast band; upper minus lower end of the band & Whether an 80\% band contains 80\% of outcomes, and how informative it is (section~\ref{sec:q}) \\
+Pinball loss, hit rate & $\max\bigl(\tau u, (\tau - 1) u\bigr)$ with $u = y - \hat{q}_\tau$; share of outcomes below $\hat{q}_\tau$ & Accuracy and calibration of a single forecast quantile $\hat{q}_\tau$ (section~\ref{sec:q}) \\
+Winkler score & Width plus $2/\alpha$ times the distance by which the outcome falls outside the band, $\alpha = 0.2$ & Width and coverage in one number; lower is better (section~\ref{sec:q}) \\
 \end{longtable}
 \endgroup
 
@@ -217,6 +222,8 @@ QLIKE has one weakness in this data. When the forecast is close to zero and trad
 \textbf{Rank measures.} The Spearman correlation ignores the level of the forecast, which is what matters when the forecast is used to rank intervals or assets, as in the top-decile task. Computed over all assets together it is inflated by permanent differences between assets: any forecast that knows TSLA is more volatile than NKE scores well. The within-asset version removes this, and it is lower (0.46 / 0.65 / 0.71 for the baseline against 0.58 / 0.78 / 0.84 over all assets together).
 
 \textbf{Classification measures.} Only 10\% of intervals carry the top-decile label. With so few positives the area under the ROC curve is dominated by the many negatives and separates scores poorly, so average precision is used instead: it is the average, over the positive intervals, of the precision at the point where each is reached. The Brier score and the expected calibration error assess predicted probabilities, not rankings.
+
+\textbf{Interval measures.} Section~\ref{sec:q} forecasts a band instead of a single value, and a band is judged on two things that pull against each other. Coverage is the share of outcomes that fall inside it; for a band between the 0.1 and 0.9 quantiles it should be 0.80. Width is the distance between its ends in log units: a width of 0.70 means that the upper end is twice the lower end in volatility terms ($e^{0.70} \approx 2.0$). A very wide band always has good coverage and says nothing, so the two are read together, and the comparison that matters is width at equal coverage. The Winkler score combines them: it is the width plus a penalty of $2/\alpha = 10$ times the distance by which the outcome misses the band. The pinball loss is the loss that a quantile minimises, in the way that squared error is the loss that a mean minimises; it is used both to fit the quantile models and to score each quantile separately.
 
 All measures for every linear model and set-up are in appendix~\ref{app:C}. The sections below report $R^2$ vs baseline and state where another measure leads to a different conclusion.
 
@@ -753,10 +760,10 @@ The settings were chosen on the inner split of fold 1 at $H = 15$, separately fo
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3636}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1591}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1364}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3409}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3922}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1569}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1569}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2941}}@{}}
 \caption{Final settings.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -824,12 +831,12 @@ The final pooled model uses all rows and all features, so it is deterministic. I
 
 \begingroup\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2446}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1511}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1511}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1511}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1511}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1511}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2657}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1469}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1469}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1469}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1469}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1469}}@{}}
 \caption{$R^2$ vs baseline by training set-up and horizon ($H = 5$ / 15 / 30), mean over 4 folds.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -894,9 +901,9 @@ Section~\ref{sec:5.4} introduced two ways of standardising each asset's features
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2381}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3810}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3810}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2836}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3582}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3582}}@{}}
 \caption{Change in $R^2$ vs baseline from pooled to each normalised set-up ($H = 5$ / 15 / 30).}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -959,9 +966,9 @@ Both are diagnostics only. Nothing was chosen with them.
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1765}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4118}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4118}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2364}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3818}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3818}}@{}}
 \caption{$R^2$ drop when a whole block is shuffled ($H = 5$ / 15 / 30).}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1011,13 +1018,13 @@ Each feature block is removed in turn and XGBoost is retrained from scratch at $
 
 \begingroup\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1781}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1781}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0822}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2192}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0959}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0822}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1644}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.2073}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1585}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0976}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1951}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0976}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0976}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1463}}@{}}
 \caption{Change in $R^2$ vs baseline when a block is removed ($H = 15$, pooled). Negative means the block helps.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1094,9 +1101,9 @@ Both are in units of the log target, so they can be compared directly. The cross
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4167}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3750}}@{}}
 \caption{Share of the total mean \textbar block SHAP\textbar{} ($H = 15$, all validation rows, 4 folds). XGBoost / \protect\texttt{ridge\_\allowbreak pool}.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1161,10 +1168,10 @@ This section tests the two main comparisons between the models with the procedur
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1282}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2906}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2906}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2906}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1570}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2810}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2810}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2810}}@{}}
 \caption{Squared error. Difference in $R^2$ vs baseline (XGBoost $-$ \protect\texttt{ridge\_\allowbreak pool}), with 95\% CI and Holm-adjusted p.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1202,10 +1209,10 @@ pooled+id+\allowbreak rollz & +0.005 (+0.001 to +0.010), p = 0.113 & +0.011 (+0.
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1282}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2906}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2906}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2906}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1570}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2810}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2810}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2810}}@{}}
 \caption{Squared error. \protect\texttt{avg} $-$ \protect\texttt{ridge\_\allowbreak pool}, same layout.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1243,10 +1250,10 @@ pooled+id+\allowbreak rollz & +0.007 (+0.005 to +0.009), p \textless{} 0.001 & +
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1282}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2906}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2906}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2906}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1570}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2810}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2810}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2810}}@{}}
 \caption{QLIKE. XGBoost $-$ \protect\texttt{ridge\_\allowbreak pool}: mean daily QLIKE of \protect\texttt{ridge\_\allowbreak pool} minus that of XGBoost, with 95\% CI and Holm-adjusted p.~Positive means XGBoost is better.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1284,10 +1291,10 @@ pooled+id+\allowbreak rollz & +0.021 (+0.004 to +0.037), p = 0.090 & +0.010 (+0.
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1282}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2906}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2906}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2906}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1570}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2810}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2810}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2810}}@{}}
 \caption{QLIKE. \protect\texttt{avg} $-$ \protect\texttt{ridge\_\allowbreak pool}, same layout.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1343,10 +1350,10 @@ At $H = 5$ the improvement is similar at every time of day and in calm and volat
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2642}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2453}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2453}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2453}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3158}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2281}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2281}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2281}}@{}}
 \caption{$R^2$ vs baseline by time of day (pooled, all four validation months). Ridge / XGBoost.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1384,10 +1391,10 @@ At $H = 5$ the improvement is similar at every time of day and in calm and volat
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1702}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2766}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2766}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2766}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2353}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2549}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2549}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2549}}@{}}
 \caption{$R^2$ vs baseline by market volatility (pooled). Ridge / XGBoost.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1468,9 +1475,9 @@ This was done in the pooled set-up, and in the rollz set-up, where XGBoost leads
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3585}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3208}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3208}}@{}}
 \caption{$R^2$ vs baseline at $H = 15$ (mean of 4 folds) and day-level tests.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1539,10 +1546,10 @@ Two XGBoost scorers are compared:
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.6136}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1136}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1364}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1364}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.5636}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1455}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1455}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1455}}@{}}
 \caption{Average precision (PR-AUC), mean of 4 folds.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1598,12 +1605,12 @@ Section~\ref{xgb:6} shows that ranking by the XGBoost forecast finds the most vo
 
 \begingroup\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.0909}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1273}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1818}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1818}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2909}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1273}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1875}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1562}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1562}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 10\tabcolsep) * \real{0.1250}}@{}}
 \caption{Average precision, XGBoost regression ranking against \protect\texttt{ridge\_\allowbreak pool} ranking (pooled, mean of 4 folds, 86 trading days).}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1649,9 +1656,864 @@ The gain is real at every horizon. All three intervals exclude zero. It is large
 
 The \texttt{ridge\_\allowbreak pool} predictions here come from refitting the linear model with its own code (\texttt{Analysis\ /\allowbreak linear\_\allowbreak repro.py}). Its average precision matches section~\ref{sec:cls1} to the fourth decimal. Its predictions match the per-row export of the linear models to within 1e-6 in every fold and horizon, so the table would not change on that file.
 
+\section{Prediction Intervals}\label{sec:q}
+
+The models of sections~\ref{sec:5} and~\ref{sec:xgb} give one number for each interval, the expected log volatility. They say nothing about how far the outcome may be from it. This section forecasts a range instead. For each interval three quantiles of the log target are forecast, 0.1, 0.5 and 0.9. The lower and upper quantiles form a band that should contain the outcome 80\% of the time, and the median is a point forecast.
+
+Three forecasters are compared, all in the pooled set-up: a linear quantile regression (\texttt{lqr}), a quantile version of XGBoost (\texttt{xgb}) and a benchmark band built on the trailing realised volatility (\texttt{bench}). Each is reported before and after a conformal calibration step (raw and CQR), which widens or narrows the band so that its coverage on held-out days matches the target. The measures used here, coverage, width, pinball loss and the Winkler score, are defined in section~\ref{sec:3.2}. The folds, rows, target and baseline are those of the other sections.
+
+\subsection{Methods}\label{sec:q1}
+
+Linear quantile regression fits Lasso-selected features with an L1 penalty. XGBoost fits boosted trees for nonlinear quantiles. Both are machine learning models trained with the pinball loss at quantiles 0.1, 0.5, 0.9. The benchmark centers its band on log trailing realised volatility. Its endpoints use training-window residuals.
+
+Conformalised quantile regression (CQR) is a model-agnostic calibration layer. Split adjusts the band from the inner-trained model. Refit applies the same adjustment after training on the full window. Mondrian estimates a correction by asset and uses the pooled correction when an asset has too few calibration rows. When the conformal rank exceeds the calibration sample size, the band is unbounded.
+
+Conformal guarantees assume exchangeable observations. Intraday volatility is serially dependent and its distribution can shift across sessions or months. Inner-validation days are used for tuning and early stopping as well as CQR calibration. The specification allows this reuse, which can make coverage estimates slightly optimistic.
+
+The suffixes in the tables name the calibration variant: no suffix is the split variant, \texttt{\_refit} the refit variant and \texttt{\_mondrian} the per-asset variant. The implementation choices that depart from the original specification of this part (subsampling for the linear quantile fits, the solver, the tuning of XGBoost) are listed in appendix~\ref{app:H}.
+
+\subsection{Validation results}\label{sec:q2}
+
+Each row weights the available monthly folds equally. Coverage includes unbounded intervals. Mean CQR width and Winkler use finite intervals and show infinity when all intervals in the group are unbounded. Widths are in log units. Empty intervals contribute zero width and retain their miss penalties.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1818}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1212}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1212}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0909}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0909}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1010}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1818}}@{}}
+\caption{Interval forecasts, $H = 5$ (pooled, four folds weighted equally, nominal coverage 0.80). No interval is unbounded or empty in any row. Widths are in log units.}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raw coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raw width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR Winkler
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median MAE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median $R^2$ vs naive
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raw coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raw width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR Winkler
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median MAE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median $R^2$ vs naive
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+bench & 0.792 & 0.797 & 1.414 & 1.436 & 2.702 & 0.510 & 0.000 \\
+bench\_mondrian & 0.792 & 0.799 & 1.414 & 1.691 & 2.448 & 0.510 & 0.000 \\
+bench\_refit & 0.793 & 0.799 & 1.419 & 1.441 & 2.702 & 0.510 & 0.000 \\
+lqr & 0.799 & 0.801 & 1.222 & 1.226 & 1.729 & 0.378 & 0.413 \\
+lqr\_mondrian & 0.799 & 0.801 & 1.222 & 1.235 & 1.728 & 0.378 & 0.413 \\
+lqr\_refit & 0.799 & 0.801 & 1.227 & 1.231 & 1.727 & 0.378 & 0.418 \\
+xgb & 0.793 & 0.801 & 1.172 & 1.191 & 1.702 & 0.377 & 0.412 \\
+xgb\_mondrian & 0.793 & 0.802 & 1.172 & 1.197 & 1.701 & 0.377 & 0.412 \\
+xgb\_refit & 0.791 & 0.800 & 1.171 & 1.190 & 1.686 & 0.375 & 0.418 \\
+\end{longtable}
+\endgroup
+
+For bench (pooled, averaged over folds), CQR coverage moved closer to the 0.80 target (0.792 $\to$ 0.797), with mean width 1.414 $\to$ 1.436 log units.
+
+For lqr (pooled, averaged over folds), CQR coverage stayed equally close to the 0.80 target (0.799 $\to$ 0.801), with mean width 1.222 $\to$ 1.226 log units.
+
+For xgb (pooled, averaged over folds), CQR coverage moved closer to the 0.80 target (0.793 $\to$ 0.801), with mean width 1.172 $\to$ 1.191 log units.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1818}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1212}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1212}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0909}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0909}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1010}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1818}}@{}}
+\caption{Interval forecasts, $H = 15$ (pooled, four folds weighted equally, nominal coverage 0.80). No interval is unbounded or empty in any row. Widths are in log units.}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raw coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raw width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR Winkler
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median MAE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median $R^2$ vs naive
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raw coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raw width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR Winkler
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median MAE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median $R^2$ vs naive
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+bench & 0.795 & 0.795 & 0.889 & 0.890 & 1.465 & 0.300 & 0.000 \\
+bench\_mondrian & 0.795 & 0.795 & 0.889 & 0.919 & 1.400 & 0.300 & 0.000 \\
+bench\_refit & 0.795 & 0.795 & 0.889 & 0.891 & 1.465 & 0.300 & 0.000 \\
+lqr & 0.797 & 0.799 & 0.699 & 0.703 & 1.063 & 0.227 & 0.415 \\
+lqr\_mondrian & 0.797 & 0.799 & 0.699 & 0.707 & 1.062 & 0.227 & 0.415 \\
+lqr\_refit & 0.801 & 0.803 & 0.705 & 0.709 & 1.059 & 0.226 & 0.419 \\
+xgb & 0.785 & 0.796 & 0.683 & 0.701 & 1.072 & 0.229 & 0.399 \\
+xgb\_mondrian & 0.785 & 0.797 & 0.683 & 0.707 & 1.071 & 0.229 & 0.399 \\
+xgb\_refit & 0.783 & 0.795 & 0.674 & 0.692 & 1.059 & 0.226 & 0.411 \\
+\end{longtable}
+\endgroup
+
+For bench (pooled, averaged over folds), CQR coverage was unchanged at 0.795, with mean width 0.889 $\to$ 0.890 log units.
+
+For lqr (pooled, averaged over folds), CQR coverage moved closer to the 0.80 target (0.797 $\to$ 0.799), with mean width 0.699 $\to$ 0.703 log units.
+
+For xgb (pooled, averaged over folds), CQR coverage moved closer to the 0.80 target (0.785 $\to$ 0.796), with mean width 0.683 $\to$ 0.701 log units.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1818}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1212}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1212}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0909}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0909}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1010}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1818}}@{}}
+\caption{Interval forecasts, $H = 30$ (pooled, four folds weighted equally, nominal coverage 0.80). No interval is unbounded or empty in any row. Widths are in log units.}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raw coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raw width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR Winkler
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median MAE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median $R^2$ vs naive
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raw coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raw width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR Winkler
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median MAE
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Median $R^2$ vs naive
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+bench & 0.803 & 0.797 & 0.759 & 0.749 & 1.167 & 0.251 & 0.000 \\
+bench\_mondrian & 0.803 & 0.796 & 0.759 & 0.760 & 1.128 & 0.251 & 0.000 \\
+bench\_refit & 0.801 & 0.796 & 0.756 & 0.746 & 1.168 & 0.251 & 0.000 \\
+lqr & 0.808 & 0.806 & 0.588 & 0.585 & 0.853 & 0.184 & 0.439 \\
+lqr\_mondrian & 0.808 & 0.806 & 0.588 & 0.586 & 0.852 & 0.184 & 0.439 \\
+lqr\_refit & 0.807 & 0.803 & 0.579 & 0.576 & 0.847 & 0.182 & 0.452 \\
+xgb & 0.775 & 0.796 & 0.554 & 0.582 & 0.876 & 0.186 & 0.421 \\
+xgb\_mondrian & 0.775 & 0.796 & 0.554 & 0.587 & 0.874 & 0.186 & 0.421 \\
+xgb\_refit & 0.769 & 0.791 & 0.536 & 0.564 & 0.860 & 0.183 & 0.443 \\
+\end{longtable}
+\endgroup
+
+For bench (pooled, averaged over folds), CQR coverage stayed equally close to the 0.80 target (0.803 $\to$ 0.797), with mean width 0.759 $\to$ 0.749 log units.
+
+For lqr (pooled, averaged over folds), CQR coverage moved closer to the 0.80 target (0.808 $\to$ 0.806), with mean width 0.588 $\to$ 0.585 log units.
+
+For xgb (pooled, averaged over folds), CQR coverage moved closer to the 0.80 target (0.775 $\to$ 0.796), with mean width 0.554 $\to$ 0.582 log units.
+
+\subsection{Benchmark at matched coverage}\label{sec:q3}
+
+Compare raw and CQR bands on shared folds. Interpolate widths at the common coverage closest to the nominal target within the observed ranges. NA marks an unavailable match or ratio. The coverage gap is model minus benchmark for the CQR bands. This diagnostic leaves the forecasts and calibration unchanged.
+
+\begingroup\small
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3625}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2875}}@{}}
+\caption{Width at matched coverage, $H = 5$ (pooled, four paired folds).}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR coverage gap vs benchmark
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Matched coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model / benchmark width
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR coverage gap vs benchmark
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Matched coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model / benchmark width
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+lqr & +0.004 & NA & NA \\
+xgb & +0.004 & 0.797 & 0.824 \\
+\end{longtable}
+\endgroup
+
+xgb (pooled) was better than the benchmark on width at 0.797 coverage (ratio 0.824). The CQR coverage gap for xgb (pooled) was +0.004.
+
+\begingroup\small
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3625}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2875}}@{}}
+\caption{Width at matched coverage, $H = 15$ (pooled, four paired folds).}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR coverage gap vs benchmark
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Matched coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model / benchmark width
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR coverage gap vs benchmark
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Matched coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model / benchmark width
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+lqr & +0.004 & NA & NA \\
+xgb & +0.001 & 0.795 & 0.786 \\
+\end{longtable}
+\endgroup
+
+xgb (pooled) was better than the benchmark on width at 0.795 coverage (ratio 0.786). The CQR coverage gap for xgb (pooled) was +0.001.
+
+\begingroup\small
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3625}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2875}}@{}}
+\caption{Width at matched coverage, $H = 30$ (pooled, four paired folds).}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR coverage gap vs benchmark
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Matched coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model / benchmark width
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CQR coverage gap vs benchmark
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Matched coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Model / benchmark width
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+lqr & +0.008 & NA & NA \\
+xgb & -0.002 & NA & NA \\
+\end{longtable}
+\endgroup
+
+The scored bands did not yield a defined width ratio at common coverage. The CQR coverage gap for lqr (pooled) was +0.008.
+
+\subsection{Quantile hits and pinball loss}\label{sec:q4}
+
+Hits and median pinball loss use all rows. CQR tail pinball loss uses finite intervals.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1558}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1039}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1039}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1039}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1039}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1429}}@{}}
+\caption{Quantile hit rates and pinball loss, $H = 5$ (pooled).}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Band
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.9
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.9
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Band
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.9
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.9
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+bench & RAW & 0.104 & 0.134 & 0.510 & 0.255 & 0.896 & 0.136 \\
+bench & CQR & 0.101 & 0.134 & 0.510 & 0.255 & 0.899 & 0.136 \\
+lqr & RAW & 0.099 & 0.099 & 0.493 & 0.189 & 0.898 & 0.074 \\
+lqr & CQR & 0.098 & 0.099 & 0.493 & 0.189 & 0.899 & 0.074 \\
+xgb & RAW & 0.109 & 0.097 & 0.510 & 0.188 & 0.902 & 0.073 \\
+xgb & CQR & 0.105 & 0.097 & 0.510 & 0.188 & 0.906 & 0.073 \\
+\end{longtable}
+\endgroup
+
+The closest hit rate to its nominal quantile was 0.899 at $\tau$ = 0.9. The largest gap was bench (pooled, RAW) at $\tau$ = 0.5, with a hit rate of 0.510.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1558}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1039}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1039}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1039}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1039}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1429}}@{}}
+\caption{Quantile hit rates and pinball loss, $H = 15$ (pooled).}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Band
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.9
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.9
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Band
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.9
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.9
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+bench & RAW & 0.103 & 0.071 & 0.550 & 0.150 & 0.897 & 0.075 \\
+bench & CQR & 0.102 & 0.071 & 0.550 & 0.150 & 0.898 & 0.075 \\
+lqr & RAW & 0.103 & 0.056 & 0.493 & 0.113 & 0.900 & 0.051 \\
+lqr & CQR & 0.102 & 0.056 & 0.493 & 0.113 & 0.902 & 0.051 \\
+xgb & RAW & 0.120 & 0.057 & 0.523 & 0.114 & 0.904 & 0.051 \\
+xgb & CQR & 0.114 & 0.056 & 0.523 & 0.114 & 0.910 & 0.051 \\
+\end{longtable}
+\endgroup
+
+The closest hit rate to its nominal quantile was 0.900 at $\tau$ = 0.9. The largest gap was bench (pooled, RAW) at $\tau$ = 0.5, with a hit rate of 0.550.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1558}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1039}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1039}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1039}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1039}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1429}}@{}}
+\caption{Quantile hit rates and pinball loss, $H = 30$ (pooled).}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Band
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.9
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.9
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Model
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Band
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.5
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hit 0.9
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pinball 0.9
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+bench & RAW & 0.099 & 0.056 & 0.608 & 0.126 & 0.902 & 0.061 \\
+bench & CQR & 0.102 & 0.056 & 0.608 & 0.126 & 0.899 & 0.061 \\
+lqr & RAW & 0.097 & 0.041 & 0.499 & 0.092 & 0.905 & 0.044 \\
+lqr & CQR & 0.100 & 0.042 & 0.499 & 0.092 & 0.905 & 0.044 \\
+xgb & RAW & 0.129 & 0.043 & 0.535 & 0.093 & 0.905 & 0.044 \\
+xgb & CQR & 0.118 & 0.043 & 0.535 & 0.093 & 0.914 & 0.044 \\
+\end{longtable}
+\endgroup
+
+The closest hit rate to its nominal quantile was 0.100 at $\tau$ = 0.1. The largest gap was bench (pooled, RAW) at $\tau$ = 0.5, with a hit rate of 0.608.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.70\linewidth]{figures/q_fig_reliability.png}
+\caption{Share of outcomes below each forecast quantile against the nominal quantile (pooled, $H = 15$, split variant).}\label{fig:q1}
+\end{figure}
+
+\subsection{Breakdowns at $H = 15$}\label{sec:q5}
+
+The remaining tables look inside the pooled result at $H = 15$ for the split variant. The same breakdown by asset is in appendix~\ref{app:H}.
+
+Each cell reads from raw to CQR. Breakdowns weight observations equally.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0926}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1852}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1173}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1852}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1173}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1852}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1173}}@{}}
+\caption{Coverage and width by time of day, raw to CQR (pooled, $H = 15$).}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Time of day
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench width
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Time of day
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench width
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+09:30-10:00 & 0.814 $\to$ 0.817 (n=42720) & 0.731 $\to$ 0.735 & 0.800 $\to$ 0.812 (n=42720) & 0.683 $\to$ 0.701 & 0.740 $\to$ 0.742 (n=42720) & 0.889 $\to$ 0.890 \\
+10:00-11:30 & 0.801 $\to$ 0.804 (n=128160) & 0.667 $\to$ 0.672 & 0.791 $\to$ 0.803 (n=128160) & 0.660 $\to$ 0.678 & 0.819 $\to$ 0.819 (n=128160) & 0.889 $\to$ 0.890 \\
+11:30-14:00 & 0.795 $\to$ 0.798 (n=213635) & 0.713 $\to$ 0.717 & 0.784 $\to$ 0.795 (n=213635) & 0.700 $\to$ 0.718 & 0.793 $\to$ 0.794 (n=213635) & 0.889 $\to$ 0.890 \\
+14:00-15:00 & 0.784 $\to$ 0.787 (n=85500) & 0.701 $\to$ 0.706 & 0.768 $\to$ 0.780 (n=85500) & 0.688 $\to$ 0.706 & 0.789 $\to$ 0.789 (n=85500) & 0.889 $\to$ 0.890 \\
+15:00-16:00 & 0.800 $\to$ 0.802 (n=65550) & 0.696 $\to$ 0.700 & 0.787 $\to$ 0.798 (n=65550) & 0.670 $\to$ 0.689 & 0.796 $\to$ 0.796 (n=65550) & 0.889 $\to$ 0.890 \\
+\end{longtable}
+\endgroup
+
+For xgb in 14:00-15:00 at $H = 15$, CQR coverage moved closer to the 0.80 target (0.768 $\to$ 0.780), with mean width 0.688 $\to$ 0.706 log units.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1786}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1131}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1786}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1131}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1786}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1131}}@{}}
+\caption{Coverage and width by market volatility regime, raw to CQR (pooled, $H = 15$).}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Volatility regime
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench width
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Volatility regime
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench width
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+high vol & 0.805 $\to$ 0.812 (n=128838) & 0.684 $\to$ 0.694 & 0.796 $\to$ 0.811 (n=128838) & 0.664 $\to$ 0.686 & 0.800 $\to$ 0.801 (n=128838) & 0.892 $\to$ 0.892 \\
+low vol & 0.792 $\to$ 0.791 (n=257070) & 0.716 $\to$ 0.715 & 0.774 $\to$ 0.783 (n=257070) & 0.693 $\to$ 0.709 & 0.783 $\to$ 0.784 (n=257070) & 0.887 $\to$ 0.889 \\
+mid vol & 0.798 $\to$ 0.802 (n=149657) & 0.684 $\to$ 0.692 & 0.794 $\to$ 0.807 (n=149657) & 0.683 $\to$ 0.703 & 0.811 $\to$ 0.810 (n=149657) & 0.891 $\to$ 0.891 \\
+\end{longtable}
+\endgroup
+
+For xgb in low vol at $H = 15$, CQR coverage moved closer to the 0.80 target (0.774 $\to$ 0.783), with mean width 0.693 $\to$ 0.709 log units.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1145}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1807}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1145}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1807}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1145}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1807}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1145}}@{}}
+\caption{Coverage and width by liquidity group, raw to CQR (pooled, $H = 15$). The illiquid group is TGP and USX.}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Liquidity group
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench width
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Liquidity group
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench width
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+illiquid & 0.759 $\to$ 0.760 (n=64672) & 1.130 $\to$ 1.135 & 0.755 $\to$ 0.762 (n=64672) & 1.117 $\to$ 1.136 & 0.534 $\to$ 0.535 (n=64672) & 0.889 $\to$ 0.890 \\
+rest & 0.802 $\to$ 0.805 (n=470893) & 0.640 $\to$ 0.644 & 0.789 $\to$ 0.801 (n=470893) & 0.624 $\to$ 0.642 & 0.831 $\to$ 0.831 (n=470893) & 0.889 $\to$ 0.890 \\
+\end{longtable}
+\endgroup
+
+For xgb in rest at $H = 15$, CQR coverage moved closer to the 0.80 target (0.789 $\to$ 0.801), with mean width 0.624 $\to$ 0.642 log units.
+
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0690}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.0862}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1724}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1092}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1724}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1092}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1724}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 14\tabcolsep) * \real{0.1092}}@{}}
+\caption{Coverage and width by liquidity group at each horizon, raw to CQR (pooled).}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+H (min)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Liquidity group
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench width
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+H (min)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Liquidity group
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench width
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+5 & illiquid & 0.777 $\to$ 0.778 (n=66392) & 2.934 $\to$ 2.939 & 0.766 $\to$ 0.773 (n=66392) & 2.748 $\to$ 2.767 & 0.483 $\to$ 0.488 (n=66392) & 1.414 $\to$ 1.435 \\
+5 & rest & 0.802 $\to$ 0.804 (n=483423) & 0.986 $\to$ 0.991 & 0.796 $\to$ 0.805 (n=483423) & 0.955 $\to$ 0.974 & 0.834 $\to$ 0.840 (n=483423) & 1.414 $\to$ 1.436 \\
+15 & illiquid & 0.759 $\to$ 0.760 (n=64672) & 1.130 $\to$ 1.135 & 0.755 $\to$ 0.762 (n=64672) & 1.117 $\to$ 1.136 & 0.534 $\to$ 0.535 (n=64672) & 0.889 $\to$ 0.890 \\
+15 & rest & 0.802 $\to$ 0.805 (n=470893) & 0.640 $\to$ 0.644 & 0.789 $\to$ 0.801 (n=470893) & 0.624 $\to$ 0.642 & 0.831 $\to$ 0.831 (n=470893) & 0.889 $\to$ 0.890 \\
+30 & illiquid & 0.782 $\to$ 0.781 (n=62092) & 0.923 $\to$ 0.921 & 0.723 $\to$ 0.737 (n=62092) & 0.829 $\to$ 0.858 & 0.568 $\to$ 0.561 (n=62092) & 0.760 $\to$ 0.748 \\
+30 & rest & 0.812 $\to$ 0.809 (n=452098) & 0.541 $\to$ 0.539 & 0.783 $\to$ 0.804 (n=452098) & 0.516 $\to$ 0.544 & 0.835 $\to$ 0.830 (n=452098) & 0.759 $\to$ 0.749 \\
+\end{longtable}
+\endgroup
+
+For xgb in illiquid at $H = 30$, CQR coverage moved closer to the 0.80 target (0.723 $\to$ 0.737), with mean width 0.829 $\to$ 0.858 log units.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1.00\linewidth]{figures/q_fig_coverage_tod_regime.png}
+\caption{Coverage of the 80\% band by time of day and by market volatility regime, before and after calibration (pooled, $H = 15$, split variant).}\label{fig:q2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/q_fig_width_vs_rv.png}
+\caption{Mean width of the band by decile of trailing 15-minute realised volatility (pooled, $H = 15$, split variant). The benchmark band has the same width everywhere.}\label{fig:q3}
+\end{figure}
+
+\subsection{Choice of calibration variant}\label{sec:q6}
+
+Rank LQR and XGBoost variants by their mean absolute gap from 0.80 within each pipeline, horizon and model. Use fewer unbounded intervals and then smaller mean width to break exact ties in the ranking. This comparison is descriptive and uses the validation months.
+
+\begingroup\small
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2083}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3611}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3056}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1250}}@{}}
+\caption{CQR variants ranked by their mean absolute gap from 0.80 coverage (LQR and XGBoost, all horizons).}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+CQR variant
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mean absolute coverage gap
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mean width (log units)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Unbounded
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+CQR variant
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mean absolute coverage gap
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mean width (log units)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Unbounded
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Mondrian & 0.0027 & 0.8363 & 0 \\
+split & 0.0027 & 0.8314 & 0 \\
+refit & 0.0035 & 0.8271 & 0 \\
+\end{longtable}
+\endgroup
+
+The three CQR variants (Mondrian, split and refit) are effectively tied on coverage. The difference in mean coverage gaps is negligible (less than 0.001).
+
 \section{Robustness}\label{sec:11}
 
-Three further analyses test how far the main results can be trusted.
+Three further analyses test how far the main results of the point forecasts can be trusted.
 
 \subsection{Leave-one-asset-out}\label{xgb:7}
 
@@ -1661,9 +2523,9 @@ The set-up is the same as for the linear models. Each asset in turn is left out 
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4474}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2763}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2763}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4750}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2625}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2625}}@{}}
 \caption{Average $R^2$ vs baseline across assets ($H = 5$ / 15 / 30).}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1724,11 +2586,11 @@ A minute with no trade is filled with the last price and has a zero return, so p
 
 \begingroup\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2111}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.3333}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1444}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1667}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1444}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2447}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.3191}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1383}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1596}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1383}}@{}}
 \caption{$R^2$ vs baseline by filled minutes in the forecast window (pooled). Ridge / XGBoost.}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -1793,6 +2655,8 @@ The improvement does not depend on filled minutes: in windows with none at all, 
   \textbf{Interaction terms.} Eight hand-picked products and twenty SHAP-chosen products were tried in the linear model. The SHAP interactions use 2,000 rows per fold, and the pairs chosen in section~\ref{xgb:16} vary between folds: 62\% of the pooled choices and 38\% of the pooled+id+rollz ones recur in at least three of the four folds.
 \item
   \textbf{The average} of the two models uses fixed equal weights. It has not been tested against the best linear model in each set-up, only against \texttt{ridge\_pool}.
+\item
+  \textbf{Prediction intervals.} Section~\ref{sec:q} covers the pooled set-up only. The linear quantile regression is fitted on at most 50,000 sampled rows and XGBoost on all rows, so the two are not compared on equal samples. XGBoost is tuned on its own grid there, not with the settings of section~\ref{xgb:9}. The same inner-validation days are used for tuning, early stopping and conformal calibration, which can make coverage slightly optimistic, and the conformal guarantee assumes exchangeable observations, which intraday volatility is not.
 \item
   \textbf{Missing trading days.} BA, GS and UAL have no data on 3 and 4 June. For these three assets the ``previous day'' features on 7 June refer to 2 June.
 \item
@@ -2959,8 +3823,8 @@ Plus logrv\_15 $\times$ fill\_frac\_30 & 30 & +0.0000 & $-$0.0003 to +0.0003 & 0
 
 \begingroup\small
 \begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.7391}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.2609}}@{}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.7600}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.2400}}@{}}
 \caption{Runtime on one laptop (all cores).}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\raggedright
@@ -2999,5 +3863,99 @@ Static pooled+id+\allowbreak norm retune check (depth, child weight, 3 seeds) & 
 \endgroup
 
 \emph{Files.} Code is in \texttt{Analysis\ /\allowbreak xgb\_\allowbreak model.ipynb} with helpers in \texttt{Analysis\ /\allowbreak xgb\_\allowbreak lib.py}, \texttt{xgb\_\allowbreak compare.py} and \texttt{xgb\_\allowbreak step4.py}. Sections~\ref{xgb:13}, \ref{xgb:14}, \ref{xgb:15}, \ref{xgb:16} and \ref{xgb:12} are run by \texttt{Analysis\ /\allowbreak run\_\allowbreak step6.py} with \texttt{xgb\_\allowbreak step6.py}, and the section~\ref{xgb:10} grid by \texttt{Analysis\ /\allowbreak run\_\allowbreak her\_\allowbreak export.py} (the provisional version by \texttt{run\_\allowbreak final\_\allowbreak grid.py}). \texttt{her\_\allowbreak static\_\allowbreak norm.py} is an unchanged copy of the linear static normalisation code; \texttt{linear\_\allowbreak repro.py} is an unchanged copy of the linear fitting code. Settings are in \texttt{xgb\_\allowbreak params.json}. Outputs are in \texttt{model\_\allowbreak xgb/\allowbreak } and follow the file names in \texttt{model\_\allowbreak linear/\allowbreak }.
+
+\section{Prediction intervals: implementation choices and results by asset}\label{app:H}
+
+\textbf{Deviations from the specification.} The quantile part was written to a specification that fixed the estimator and the size of the training sample. The points below record where the implementation departs from it.
+
+\begin{quote}
+Use sklearn.linear\_model.QuantileRegressor(solver=``highs'') \ldots{} Fit on a random subsample of training rows (start at 150k) if the full set is too slow.
+\end{quote}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Subsampling.} The specification allows random subsampling when full fits are too slow. Its 150k starting point sets no lower bound. We use up to 50,000 rows for each fit and refit and up to 20,000 rows for alpha tuning. On the real pooled fold1/$H = 15$ data with 86 selected features, one \texttt{highs} solve took 11 s at 10k rows and 61 s at 25k. Roughly quadratic scaling gives about 25 to 30 min per fit at 133k rows, with 18 fits per unit on the default alpha grid. One \texttt{highs-ipm} solve took 17 s at 25k rows and 37 s at 50k. We chose these row settings. Both caps are below the specification's 150k starting point. The specification does not endorse these exact settings.
+\item
+  \textbf{Solver.} The specification calls for \texttt{solver="highs"}. We chose \texttt{solver="highs-ipm"}, the interior-point method in the same HiGHS library. The timings above motivated this choice. Both settings solve the same linear program. The specification does not explicitly allow changing the solver string, so this choice is a deviation.
+\item
+  \textbf{XGBoost.} The default run leaves \texttt{xgb\_\allowbreak params.json} unused and tunes a small grid over \texttt{max\_\allowbreak depth}, \texttt{learning\_\allowbreak rate} and \texttt{min\_\allowbreak child\_\allowbreak weight} with early stopping. XGBoost parameters were tuned independently within each fold's training window, not reused from section~\ref{xgb:9}. Grid tuning uses at most 400,000 inner-train rows. The optional \texttt{XGB\_\allowbreak PARAMS\_\allowbreak PATH} hook supplies a single candidate. Parameters outside the grid and the explicit quantile, evaluation, tree method, tree budget, seed and threading settings use XGBoost library defaults. XGBoost uses all eligible inner-train and train rows for its split fit and refit. LQR uses up to 50,000 sampled rows for each, including the full-window refit. Keep the different fitting sample sizes in mind when comparing the models.
+\item
+  \textbf{Lasso-selected features.} Split variants use the inner-train selection (\texttt{sel\_\allowbreak in}). Refit variants use the full-train selection (\texttt{sel}). This is stricter than the specification, which only mentions \texttt{sel}.
+\item
+  \textbf{Benchmark endpoints.} The residual quantile offsets are clamped with \texttt{min(low,\ 0)} and \texttt{max(high,\ 0)} to keep the naive forecast inside the raw band.
+\item
+  \textbf{Mondrian fallback.} Assets with \texttt{n\ \textless{}\ 50} calibration rows use the pooled correction.
+\end{itemize}
+
+\begingroup\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.0769}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1859}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1218}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1859}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1218}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1859}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 12\tabcolsep) * \real{0.1218}}@{}}
+\caption{Coverage and width by asset, raw to CQR (pooled, $H = 15$).}\\
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Asset
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench width
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Asset
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+lqr width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+xgb width
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench coverage
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+bench width
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ABR & 0.818 $\to$ 0.820 (n=32336) & 0.728 $\to$ 0.732 & 0.792 $\to$ 0.803 (n=32336) & 0.692 $\to$ 0.710 & 0.784 $\to$ 0.784 (n=32336) & 0.889 $\to$ 0.890 \\
+AMZN & 0.795 $\to$ 0.798 (n=32336) & 0.613 $\to$ 0.618 & 0.782 $\to$ 0.794 (n=32336) & 0.599 $\to$ 0.617 & 0.852 $\to$ 0.853 (n=32336) & 0.889 $\to$ 0.890 \\
+ASML & 0.799 $\to$ 0.802 (n=32336) & 0.702 $\to$ 0.707 & 0.790 $\to$ 0.801 (n=32336) & 0.684 $\to$ 0.703 & 0.793 $\to$ 0.793 (n=32336) & 0.889 $\to$ 0.890 \\
+BA & 0.805 $\to$ 0.807 (n=31584) & 0.600 $\to$ 0.604 & 0.799 $\to$ 0.811 (n=31584) & 0.595 $\to$ 0.614 & 0.852 $\to$ 0.852 (n=31584) & 0.889 $\to$ 0.890 \\
+COIN & 0.722 $\to$ 0.723 (n=20445) & 0.677 $\to$ 0.678 & 0.708 $\to$ 0.720 (n=20445) & 0.680 $\to$ 0.698 & 0.735 $\to$ 0.741 (n=20445) & 0.884 $\to$ 0.896 \\
+GS & 0.811 $\to$ 0.815 (n=31584) & 0.634 $\to$ 0.638 & 0.796 $\to$ 0.808 (n=31584) & 0.603 $\to$ 0.621 & 0.838 $\to$ 0.838 (n=31584) & 0.889 $\to$ 0.890 \\
+NET & 0.805 $\to$ 0.807 (n=32336) & 0.655 $\to$ 0.660 & 0.794 $\to$ 0.806 (n=32336) & 0.645 $\to$ 0.663 & 0.817 $\to$ 0.817 (n=32336) & 0.889 $\to$ 0.890 \\
+NFLX & 0.805 $\to$ 0.809 (n=32336) & 0.630 $\to$ 0.635 & 0.792 $\to$ 0.804 (n=32336) & 0.610 $\to$ 0.629 & 0.843 $\to$ 0.842 (n=32336) & 0.889 $\to$ 0.890 \\
+NIO & 0.802 $\to$ 0.805 (n=32336) & 0.592 $\to$ 0.597 & 0.801 $\to$ 0.814 (n=32336) & 0.594 $\to$ 0.612 & 0.872 $\to$ 0.873 (n=32336) & 0.889 $\to$ 0.890 \\
+NKE & 0.799 $\to$ 0.802 (n=32336) & 0.626 $\to$ 0.630 & 0.769 $\to$ 0.783 (n=32336) & 0.596 $\to$ 0.614 & 0.827 $\to$ 0.828 (n=32336) & 0.889 $\to$ 0.890 \\
+NVDA & 0.801 $\to$ 0.805 (n=32336) & 0.606 $\to$ 0.611 & 0.802 $\to$ 0.814 (n=32336) & 0.600 $\to$ 0.618 & 0.861 $\to$ 0.860 (n=32336) & 0.889 $\to$ 0.890 \\
+TGP & 0.736 $\to$ 0.737 (n=32336) & 1.182 $\to$ 1.186 & 0.725 $\to$ 0.733 (n=32336) & 1.151 $\to$ 1.169 & 0.495 $\to$ 0.496 (n=32336) & 0.889 $\to$ 0.890 \\
+TSLA & 0.792 $\to$ 0.796 (n=32336) & 0.598 $\to$ 0.602 & 0.798 $\to$ 0.811 (n=32336) & 0.618 $\to$ 0.636 & 0.859 $\to$ 0.860 (n=32336) & 0.889 $\to$ 0.890 \\
+UAL & 0.790 $\to$ 0.794 (n=31584) & 0.598 $\to$ 0.602 & 0.799 $\to$ 0.812 (n=31584) & 0.607 $\to$ 0.625 & 0.845 $\to$ 0.845 (n=31584) & 0.889 $\to$ 0.890 \\
+UBS & 0.835 $\to$ 0.837 (n=32336) & 0.658 $\to$ 0.662 & 0.779 $\to$ 0.791 (n=32336) & 0.588 $\to$ 0.606 & 0.844 $\to$ 0.844 (n=32336) & 0.889 $\to$ 0.890 \\
+USX & 0.783 $\to$ 0.784 (n=32336) & 1.079 $\to$ 1.083 & 0.785 $\to$ 0.791 (n=32336) & 1.084 $\to$ 1.102 & 0.574 $\to$ 0.574 (n=32336) & 0.889 $\to$ 0.890 \\
+ZNGA & 0.821 $\to$ 0.823 (n=32336) & 0.697 $\to$ 0.701 & 0.805 $\to$ 0.816 (n=32336) & 0.665 $\to$ 0.684 & 0.804 $\to$ 0.804 (n=32336) & 0.889 $\to$ 0.890 \\
+\end{longtable}
+\endgroup
+
+For xgb in NKE at $H = 15$, CQR coverage moved closer to the 0.80 target (0.769 $\to$ 0.783), with mean width 0.596 $\to$ 0.614 log units.
 
 \end{document}
