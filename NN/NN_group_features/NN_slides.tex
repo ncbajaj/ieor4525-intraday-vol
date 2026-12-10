@@ -1,0 +1,145 @@
+% Slides for the neural-network part.  Build: tectonic -X compile NN_slides.tex
+\documentclass[10pt,aspectratio=169]{beamer}
+\usepackage{booktabs,graphicx,xcolor,colortbl}
+\usepackage{fontspec}
+\setsansfont{Helvetica Neue}[BoldFont={Helvetica Neue Bold},ItalicFont={Helvetica Neue Italic},BoldItalicFont={Helvetica Neue Bold Italic}]
+\usetheme{default}
+\usecolortheme{dove}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace{1em}\vspace{.6em}}
+\definecolor{acc}{HTML}{2F5D8A}
+\setbeamercolor{frametitle}{fg=acc}
+\setbeamercolor{title}{fg=acc}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamertemplate{itemize items}{\textcolor{acc}{\textbullet}}
+\input{gen/numbers.tex}
+\newcommand{\Rsq}{R$^2$}
+\newcommand{\takeaway}[1]{\vfill{\color{acc}\rule{\linewidth}{.4pt}}\\[2pt]\textbf{#1}}
+
+\title{Neural Networks for Intraday Volatility}
+\subtitle{An MLP on the group's 285 features and a CNN on raw minute data}
+\author{Xinhao Han}
+\institute{IEOR 4500, Project 1}
+\date{}
+
+\begin{document}
+\begin{frame}\titlepage\end{frame}
+
+\begin{frame}{Two questions}
+\begin{itemize}\setlength\itemsep{8pt}
+\item Given the group's \textbf{285 features}, does a neural network find structure that
+Ridge or XGBoost miss?
+\item Can a network that sees only the \textbf{raw last 60 minutes} of minute data, with no
+feature engineering, match those features?
+\end{itemize}
+\vspace{6pt}
+\textbf{Same rules as every other model:} target = log realised volatility over the next
+5 / 15 / 30 minutes; score = \Rsq{} over the trailing-volatility baseline; four expanding
+validation months (Mar--Jun) plus one untouched July test. All tuning uses an inner
+validation split inside the training window.
+\takeaway{Ridge and XGBoost were refit on exactly the same 285 features, so the comparison is
+like for like.}
+\end{frame}
+
+\begin{frame}{The two networks}
+\begin{columns}[T]
+\begin{column}{.48\linewidth}
+\textbf{MLP (features)}
+\begin{itemize}
+\item 285 standardised features + 8-dim stock embedding
+\item $293\to256\to128\to64\to3$, GELU, dropout
+\item one network predicts all three horizons
+\end{itemize}
+\end{column}
+\begin{column}{.48\linewidth}
+\textbf{Seq-CNN (raw data only)}
+\begin{itemize}
+\item last 60 minutes of returns, range, volume, ticks, spread, quote imbalance and size
+\item four dilated residual conv blocks (1, 2, 4, 8)
+\item + stock embedding and time of day
+\item uses \emph{none} of the 285 features
+\end{itemize}
+\end{column}
+\end{columns}
+\vspace{8pt}
+Adam, MSE on the three standardised targets, early stopping on inner validation.\\
+Memory-safe pipeline: features stay in an on-disk memory map and are processed in blocks
+(peak ${\approx}3$\,GB instead of running out of 16\,GB).
+\end{frame}
+
+\begin{frame}{The default MLP over-fitted, so we regularised it}
+\begin{columns}[c]
+\begin{column}{.5\linewidth}
+\includegraphics[width=\linewidth]{figs/g4_tuning.pdf}
+\end{column}
+\begin{column}{.48\linewidth}
+\begin{itemize}\setlength\itemsep{5pt}
+\item Old settings: best epoch 1--2, \Rsq{} only $\approx0.21$ in Mar--May.
+\item The features were fine: Ridge gets 0.445 on the same fold.
+\item 8 settings scored on \textbf{inner validation only}.
+\item Chosen: dropout 0.5, weight decay $10^{-2}$, lr $3\cdot10^{-4}$.
+\item Validation-month \Rsq{} (15 min): \CNoregB{} $\to$ \textbf{\CMlpB}.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Results}
+\vspace{4pt}\centering\small
+\input{gen/tab_main.tex}\\[6pt]
+\includegraphics[width=.82\linewidth]{figs/g1_main.pdf}
+\end{frame}
+
+\begin{frame}{Finding 1: on these features, the MLP rediscovers Ridge}
+\begin{itemize}\setlength\itemsep{6pt}
+\item July, 15 min: MLP \textbf{\JMlpB} vs Ridge \textbf{\JRidgeB}. Three MLP seeds:
+\MlpSeedLo--\MlpSeedHi, so they are tied.
+\item Both beat XGBoost (\JXgbB) and HAR-ToD (\JTodB).
+\item MLP and Ridge errors correlate \textbf{\CorrRidgeMlp}: the 285 features already contain
+the non-linear transforms, so there is little left for a network to learn.
+\item Across months the MLP is \emph{less} stable than Ridge (mean \CMlpB{} vs \CRidgeB).
+\end{itemize}
+\takeaway{With the group's features, Ridge is the simpler and more robust choice.}
+\end{frame}
+
+\begin{frame}{Finding 2: raw data alone gets almost all the way}
+\begin{columns}[c]
+\begin{column}{.52\linewidth}
+\includegraphics[width=\linewidth]{figs/g2_folds.pdf}
+\end{column}
+\begin{column}{.46\linewidth}
+\begin{itemize}\setlength\itemsep{5pt}
+\item Seq-CNN, no engineered features:\\ Mar--Jun mean \textbf{\CCnnB} vs Ridge \CRidgeB.
+\item Most stable model month to month.
+\item July: \JCnnB{} vs \JRidgeB, about 0.025 behind (more than seed noise).
+\item Matches XGBoost on 285 features (\JXgbB).
+\end{itemize}
+\end{column}
+\end{columns}
+\takeaway{Most of what the hand-built features capture can be learned from the last hour of data.}
+\end{frame}
+
+\begin{frame}{Finding 3: averaging the models helps}
+\centering\small
+\input{gen/tab_ens.tex}\\[8pt]
+\raggedright
+\begin{itemize}
+\item Equal weights, nothing fitted on July.
+\item The CNN's errors differ most from Ridge's (correlation \CorrRidgeCnn), so it adds the most.
+\end{itemize}
+\takeaway{Best July forecast: average of all four learned models, \EnsBestB{} at 15 minutes.}
+\end{frame}
+
+\begin{frame}{Conclusions}
+\begin{enumerate}\setlength\itemsep{8pt}
+\item On the group's 285 features a neural network adds \textbf{no accuracy} over Ridge, and
+it is less stable across months.
+\item A CNN on \textbf{raw minute data} matches the 285-feature Ridge on the validation
+months, without feature engineering.
+\item The networks are \textbf{useful ensemble members}: averaging lifts July \Rsq{} at
+15 minutes from \JRidgeB{} to \EnsBestB.
+\end{enumerate}
+\vspace{6pt}
+\small Limitations: 17 stocks, six months of training data, one test month.
+\end{frame}
+\end{document}

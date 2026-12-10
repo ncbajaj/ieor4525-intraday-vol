@@ -1,0 +1,236 @@
+% Neural-network part, IEOR 4500 Project 1 -- group feature set.
+% Build: tectonic -X compile NN_report.tex   (numbers/tables/figures come
+% from src/s16_group_nn_report.py; rerun it first if any result changes)
+\documentclass[10pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,booktabs,graphicx,xcolor,colortbl,float,caption,enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fontspec}
+\setmainfont{Palatino}
+\setsansfont{Helvetica Neue}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=3pt}
+\input{gen/numbers.tex}
+\newcommand{\Rsq}{R$^2$}
+
+\title{\textbf{Neural Networks for Intraday Volatility}\\[2pt]
+\large An MLP on the group's 285 features and a 1-D CNN on raw minute data,\\
+compared with Ridge, XGBoost and HAR-ToD on identical inputs}
+\author{Xinhao Han \quad IEOR 4500, Project 1 -- neural-network part}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+We add deep learning to the group's comparison and ask two questions. First, given the
+group's 285 engineered features, does a neural network find structure that a linear model
+or a tree ensemble misses? Second, can a network that sees only the raw last hour of
+minute data, with no feature engineering, match those features? On the July test month a
+regularised MLP on the 285 features reaches \Rsq{} over the trailing-volatility baseline of
+\JMlpA{} / \JMlpB{} / \JMlpC{} at 5 / 15 / 30 minutes. This ties Ridge on the same
+features (\JRidgeA{} / \JRidgeB{} / \JRidgeC{}) and beats XGBoost (\JXgbB{} at 15 minutes).
+The MLP's errors correlate \CorrRidgeMlp{} with Ridge's, so on this feature set the network
+mostly rediscovers the linear model. The raw-data CNN, with no engineered features, ties
+Ridge across the four validation months (\CCnnB{} vs \CRidgeB{} at 15 minutes) and is the
+most stable model month to month, though it trails by 0.025 in July. Equal-weight averages beat
+every single model: Ridge + MLP + CNN reaches \EnsAllB{} at 15 minutes and adding XGBoost
+\EnsBestB{}.
+\end{abstract}
+
+\section{Setup}
+\textbf{Target and score.} For each stock and minute $t$ we forecast
+$y_{t,H}=\log\sqrt{\sum_{j=1}^{H} r_{t+j}^2}$, the log realised volatility of the next
+$H\in\{5,15,30\}$ one-minute returns. Every forecast and the baseline are clipped to the
+0.5\%--99.5\% range of the training targets. The headline score is
+\[
+R^2_{\text{vs base}} \;=\; 1-\frac{\sum (y-\hat y)^2}{\sum (y-\hat y^{\,\text{base}})^2},
+\]
+where $\hat y^{\,\text{base}}$ is the (clipped) trailing realised volatility over the last
+$H$ minutes, so $0$ means ``no better than the baseline''. We also report QLIKE on the
+variance scale (lower is better).
+
+\textbf{Folds.} The data cover 17 stocks from January to July 2021 (732{,}783 stock-minutes).
+Four expanding validation folds train on Jan--Feb, Jan--Mar, Jan--Apr and Jan--May and are
+scored on March, April, May and June. The final model trains on Jan--Jun and is scored once on
+July. Inside every training window the last 15\% of trading dates form an \emph{inner
+validation} split. All tuning and early stopping use only this split, never an evaluation month.
+Scaling statistics come from training rows only. Folds, target, clipping and metrics are
+the same as in the group's other parts, so all numbers are directly comparable.
+
+\textbf{Feature set.} We use the group's 285 features (\texttt{feature\_list.csv}): price
+(107), quote (52), activity (36), order flow (33), daily (20), cross-asset (17), calendar
+(11) and liquidity (9). We rebuilt them from the raw CSVs following each written definition,
+on a full 09:30--16:00 minute grid per stock, using only information available at the end
+of minute $t$. Two checks: every feature's missing-value rate is within 2 percentage points
+of the specification, and our ranking of look-back windows matches the group's
+\texttt{window\_ranking.csv} (rank correlation 0.996). The 255 features the group marks as
+``normalised'' are z-scored within each stock, then all features are median-filled,
+standardised and clipped at $\pm 6$ with training statistics.
+
+\textbf{Memory.} The matrix is $732{,}783\times285$ (0.84\,GB in float32). An earlier
+version held it in pandas, merged it, copied it per fold and cast it to float64. That ran the
+16\,GB machine out of memory. The final pipeline keeps the matrix in an on-disk memory map
+and standardises it 16 columns at a time. The MLP's input is copied to the GPU in row blocks.
+Ridge is solved from normal equations accumulated over row blocks, and XGBoost reads row blocks
+through a streaming \texttt{QuantileDMatrix}. Peak memory is about 3\,GB per process.
+
+\section{Models}
+\begin{itemize}
+\item \textbf{MLP} (feature-based). Input: the 285 standardised features plus a learned
+8-dimensional embedding per stock, so patterns are shared across stocks while each stock keeps
+its own level. Layers: $293\to256\to128\to64\to3$ with GELU and dropout. One shared network
+outputs all three horizons ($\MlpParams$ parameters).
+\item \textbf{Seq-CNN} (raw data only). Reads the stock's last 60 observed minutes of nine raw
+one-minute series: return, mid-quote return, high--low range, log volume, log ticks, log
+spread, quote-size imbalance, log quote size and trade/quote ratio. It also gets the log
+absolute values of the first three, the gap since the previous observation, and a padding
+mask. A $1\times1$ input convolution feeds four residual blocks with dilations 1, 2, 4 and 8
+(receptive field ${\approx}60$ minutes, GroupNorm). The last step, the mean and the max over
+time are concatenated with the stock embedding and time of day, then passed through a
+128--64--3 head (85{,}211 parameters). It uses \emph{none} of the 285 features.
+\item \textbf{Ridge} and \textbf{XGBoost} on exactly the same 285 standardised features plus
+stock dummies. Ridge's $\alpha$ and XGBoost's number of trees are chosen on the inner
+validation split, and XGBoost's depth and minimum child weight reuse the group's tuned values.
+\item \textbf{HAR-ToD}: the group's econometric benchmark (HAR on realised volatility with a
+time-of-day profile).
+\end{itemize}
+Both networks are trained with Adam on the mean squared error of the three standardised
+targets. Training uses mini-batches of 1{,}024, halves the learning rate when validation loss
+stalls, and stops early (patience 4, best epoch restored) on the inner validation split.
+
+\section{Tuning the MLP: the default network over-fitted}
+With the settings carried over from our 95-feature version (dropout 0.1, weight decay
+$10^{-5}$, learning rate $10^{-3}$), the MLP on 285 features peaked after 1--2 epochs. It then
+over-fitted, and on the March--May folds it scored only $\approx0.21$ at 15 minutes, half of what
+Ridge achieves on the same inputs. The features were not the problem. Ridge reaches 0.445 on the
+same fold, and dropping any one feature block changes that by at most 0.012. With 285 inputs
+and as few as 130{,}000 training rows, the network needed much stronger regularisation.
+Table~\ref{tab:tuning} lists the eight settings we tried, scored on the inner validation splits
+of folds 1--2 only. Setting F (dropout 0.5, weight decay $10^{-2}$, learning rate
+$3\times10^{-4}$) has the lowest mean validation loss and was fixed for all folds and the July
+test. It raised the validation-month \Rsq{} at 15 minutes from \CNoregB{} to \CMlpB{} and the
+July \Rsq{} from \JNoregB{} to \JMlpB{}.
+
+\begin{table}[H]\centering\small
+\input{gen/tab_tuning.tex}
+\caption{MLP regularisation, inner-validation MSE on standardised targets (folds 1--2).
+No evaluation month was used.}\label{tab:tuning}
+\end{table}
+
+\section{Results}
+\begin{table}[H]\centering\small
+\input{gen/tab_main.tex}
+\caption{\Rsq{} over the trailing-volatility baseline (higher is better) and QLIKE at
+$H=15$ (lower is better). Bold: best in column. ``285 feat.'' = the group's feature set.}
+\label{tab:main}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figs/g1_main.pdf}
+\caption{\Rsq{} over the baseline by horizon. Left: July test. Right: mean of the four
+validation months.}\label{fig:main}
+\end{figure}
+
+\paragraph{1. On the group's features, the MLP ties Ridge and beats XGBoost.}
+In July the MLP scores \JMlpA{} / \JMlpB{} / \JMlpC{} and Ridge \JRidgeA{} / \JRidgeB{} /
+\JRidgeC{}. Retraining the MLP with three seeds gives \MlpSeedLo--\MlpSeedHi{} at 15 minutes,
+so the two are statistically tied. Both clearly beat XGBoost (\JXgbB{}) and HAR-ToD (\JTodB{}).
+The MLP's July errors correlate \CorrRidgeMlp{} with Ridge's. Once 285 well-designed features
+already encode the non-linear transforms (logs, ratios, time-of-day normalisation), little
+non-linear structure is left for a network to find.
+
+\paragraph{2. Across months, Ridge and the raw-data CNN are the robust models.}
+Averaged over March--June, Ridge (\CRidgeB) and the Seq-CNN (\CCnnB) lead at 15 minutes,
+ahead of the MLP (\CMlpB) and XGBoost (\CXgbB). Table~\ref{tab:folds} shows why: every model dips in April, but Ridge recovers in May while the MLP and XGBoost
+stay low until June, when their training window reaches five months. With short training
+windows the flexible models generalise worse than the linear one. The CNN has the smallest month-to-month spread of any learned model.
+
+\begin{table}[H]\centering\small
+\input{gen/tab_folds.tex}
+\caption{\Rsq{} over the baseline at $H=15$ by evaluation month.}\label{tab:folds}
+\end{table}
+
+\paragraph{3. Raw data alone gets almost all the way.}
+The Seq-CNN never sees an engineered feature. It still matches Ridge on the 285 features
+across the validation months (\CnnShareCV\% of Ridge's \Rsq{} at 15 minutes) and reaches
+\CnnShareJ\% of it in July (\JCnnB{} vs \JRidgeB{}). Two CNN seeds give
+\CnnSeedLo--\CnnSeedHi{} in July, so the July gap of about 0.025 is larger than seed noise.
+The CNN does as well as XGBoost on the 285 features (\JXgbB{}).
+
+\begin{figure}[H]\centering
+\begin{minipage}{.49\linewidth}\centering
+\includegraphics[width=\linewidth]{figs/g2_folds.pdf}
+\caption{\Rsq{} at $H=15$ by month. Dashed: untuned MLP.}\label{fig:folds}
+\end{minipage}\hfill
+\begin{minipage}{.49\linewidth}\centering
+\includegraphics[width=\linewidth]{figs/g3_tod.pdf}
+\caption{July \Rsq{} at $H=15$ by time of day.}\label{fig:tod}
+\end{minipage}
+\end{figure}
+
+\paragraph{4. Time of day.} All models gain most at the open, where the baseline's trailing
+window is stale (\Rsq{} $\approx0.75$ in the first half hour), and least around midday
+(Figure~\ref{fig:tod}). The tree model falls behind in the last 90 minutes. Ridge, the MLP
+and the CNN stay close together throughout.
+
+\paragraph{5. Averaging helps.} The networks' errors are not identical to Ridge's (correlation
+\CorrRidgeCnn{} for the CNN), so simple equal-weight averages, with no weights fitted on July,
+beat every single model (Table~\ref{tab:ens}). Ridge + MLP + CNN reaches
+\EnsAllA{} / \EnsAllB{} / \EnsAllC{}, and the average of all four learned models
+\EnsBestA{} / \EnsBestB{} / \EnsBestC{}.
+
+\begin{table}[H]\centering\small
+\input{gen/tab_ens.tex}
+\caption{Equal-weight forecast averages on July. No weights were estimated.}\label{tab:ens}
+\end{table}
+
+\paragraph{6. What the group's feature set changed.} Compared with our earlier 95-feature
+set, the 285 features lift Ridge substantially. They leave the MLP unchanged and slightly hurt
+XGBoost (Table~\ref{tab:feat}). The extra features mainly supply information a linear model
+could not build by itself: time-of-day profiles, cross-asset market volatility, pre-market and
+previous-day quotes. The MLP and XGBoost do not gain, which suggests they could already
+approximate much of this from the smaller set.
+
+\begin{table}[H]\centering\small
+\input{gen/tab_featset.tex}
+\caption{July \Rsq{} at $H=15$, earlier 95-feature set vs the group's 285 features.}
+\label{tab:feat}
+\end{table}
+
+\section{Conclusions}
+\begin{enumerate}
+\item With the group's 285 features, a neural network adds no accuracy over Ridge. The MLP
+ties it in July, is less stable across months, and needs heavy regularisation. For the final
+group model, Ridge on these features is the simpler and more robust choice.
+\item The raw-data CNN shows that most of the information in the hand-built features can be
+learned directly from the last hour of minute data. It matches the 285-feature Ridge on the
+validation months without any feature engineering.
+\item The networks are worth keeping as ensemble members. Averaging Ridge, MLP and CNN
+gives \EnsAllB{} at 15 minutes in July, and adding XGBoost \EnsBestB{}, above every single
+model.
+\end{enumerate}
+\textbf{Limitations.} Only 17 stocks and six months of training data. One July test month.
+The MLP's fold-to-fold swings suggest that more training history, rather than a bigger
+network, is the most useful next step.
+
+\appendix
+\section{Seed robustness (July)}
+\begin{table}[H]\centering\small
+\input{gen/tab_seeds.tex}
+\caption{July \Rsq{} over the baseline for different random seeds (seed 0 is reported in the
+main text).}
+\end{table}
+
+\section{Reproducing the results}
+\small
+\begin{tabular}{@{}ll@{}}
+\texttt{src/s14\_group\_features.py} & rebuild the 285 group features from the raw CSVs\\
+\texttt{src/grp\_io.py} & memory-mapped, block-wise feature access and scaling\\
+\texttt{src/s12\_nn.py --featset group --models mlp} & MLP (setting F: \texttt{--mlp\_drop 0.5 --mlp\_wd 1e-2 --mlp\_lr 3e-4})\\
+\texttt{src/s12\_nn.py --models cnn} & raw-sequence CNN\\
+\texttt{src/s15\_group\_reference.py} & Ridge and XGBoost on the same 285 features\\
+\texttt{src/s16\_group\_nn\_report.py} & tables, figures and numbers for this report\\
+\end{tabular}
+
+\end{document}

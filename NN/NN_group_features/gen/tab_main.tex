@@ -1,0 +1,13 @@
+\begin{tabular}{llccccccc}
+\toprule
+ & & \multicolumn{4}{c}{July test} & \multicolumn{3}{c}{Mar--Jun validation (mean)}\\
+\cmidrule(lr){3-6}\cmidrule(lr){7-9}
+Model & Input & $H{=}5$ & $H{=}15$ & $H{=}30$ & QLIKE$_{15}$ & $H{=}5$ & $H{=}15$ & $H{=}30$\\
+\midrule
+HAR-ToD & past RV & 0.209 & 0.304 & 0.331 & 0.251 & 0.219 & 0.266 & 0.291 \\
+Ridge & 285 feat. & \textbf{0.259} & \textbf{0.462} & \textbf{0.536} & 0.168 & 0.270 & 0.405 & \textbf{0.467} \\
+XGBoost & 285 feat. & 0.250 & 0.438 & 0.521 & 0.172 & 0.251 & 0.320 & 0.370 \\
+MLP & 285 feat. & 0.254 & 0.461 & 0.532 & \textbf{0.167} & 0.255 & 0.346 & 0.386 \\
+Seq-CNN & raw 60 min & 0.257 & 0.437 & 0.497 & 0.181 & \textbf{0.275} & \textbf{0.406} & 0.462 \\
+\bottomrule
+\end{tabular}

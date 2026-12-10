@@ -1,0 +1,14 @@
+\begin{tabular}{lccccccc}
+\toprule
+Setting & dropout & input drop & weight decay & lr & val MSE f1 & val MSE f2 & mean\\
+\midrule
+0 stage-12 default & 0.1 & 0 & 1e-5 & 1e-3 & 0.2651 & 0.2143 & 0.2397 \\
+A & 0.3 & 0 & 1e-4 & 1e-3 & 0.2593 & 0.2072 & 0.2332 \\
+B & 0.3 & 0 & 1e-4 & 3e-4 & 0.2597 & 0.2074 & 0.2336 \\
+C & 0.5 & 0 & 1e-3 & 3e-4 & 0.2452 & 0.2007 & 0.2230 \\
+D & 0.3 & 0.2 & 1e-4 & 3e-4 & 0.2730 & 0.2074 & 0.2402 \\
+E & 0.5 & 0.2 & 1e-3 & 1e-4 & 0.2595 & 0.2033 & 0.2314 \\
+\rowcolor{green!10}F chosen & 0.5 & 0 & 1e-2 & 3e-4 & 0.2363 & 0.2026 & 0.2195 \\
+G & 0.6 & 0.1 & 1e-3 & 3e-4 & 0.2517 & 0.1998 & 0.2258 \\
+\bottomrule
+\end{tabular}

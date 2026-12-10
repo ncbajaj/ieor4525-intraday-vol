@@ -1,0 +1,104 @@
+% Speaker script for the neural-network part (about 5 minutes).
+% Build: tectonic -X compile NN_speech.tex
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{fontspec,xcolor,enumitem}
+\setmainfont{Palatino}
+\input{gen/numbers.tex}
+\definecolor{acc}{HTML}{2F5D8A}
+\newcommand{\slide}[2]{\par\medskip{\color{acc}\textbf{Slide #1 -- #2}}\par\smallskip}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\begin{document}
+{\Large\textbf{Neural Networks for Intraday Volatility -- speaker script}}\\[2pt]
+Xinhao Han \quad IEOR 4500, Project 1 \quad about 5 minutes (${\approx}$700 words)
+
+\slide{1}{Title (10 s)}
+My part of the project brings neural networks into our comparison.
+
+\slide{2}{Two questions (40 s)}
+I asked two questions. First: we already have 285 engineered features. Does a neural network
+find anything in them that Ridge or XGBoost miss? Second: can a network that only sees the raw
+last hour of minute data, with no feature engineering at all, match those features?
+
+Everything follows the same rules as the rest of the group: the same target, the log realised
+volatility over the next 5, 15 or 30 minutes; the same score, R-squared over the trailing
+volatility baseline; four validation months from March to June; and one July test that was
+used only once. I also refit Ridge and XGBoost on exactly the same 285 features, so the
+comparison is like for like.
+
+\slide{3}{The two networks (45 s)}
+The first network is an MLP. It takes the 285 features plus a small learned embedding for each
+stock, so it can share patterns across stocks but still treat them differently. One network
+predicts all three horizons at once.
+
+The second network is a one-dimensional CNN. It never sees our features. It reads the last
+sixty minutes of raw returns, price range, volume, trade counts, spreads and quote data, and
+learns its own representation with dilated convolutions.
+
+One practical note: the feature matrix is almost a gigabyte, and my first version ran our
+16-gigabyte machine out of memory. The final pipeline keeps the data on disk and processes it
+in blocks, so it peaks at about three gigabytes.
+
+\slide{4}{Regularisation (40 s)}
+My first MLP over-fitted badly. It peaked after one or two epochs and scored only about 0.21 in
+March to May. That was not a problem with the features, because Ridge gets 0.445 on the same
+features in March. With 285 inputs and limited data the network simply needed much stronger regularisation.
+I tried eight settings, scored only on the inner validation split, never on a test month. The
+chosen one uses dropout 0.5 and strong weight decay, and it raised the validation R-squared at
+15 minutes from \CNoregB{} to \CMlpB.
+
+\slide{5}{Results (20 s)}
+This table has all the numbers. The left block is the July test and the right block is the
+average over the four validation months. Let me walk through the three findings.
+
+\slide{6}{Finding 1 (45 s)}
+First, on the group's features the MLP rediscovers Ridge. In July at 15 minutes the MLP scores
+\JMlpB{} and Ridge \JRidgeB. Across three random seeds the MLP ranges from \MlpSeedLo{} to
+\MlpSeedHi, so they are tied, and both beat XGBoost and the HAR benchmark. Their errors
+correlate \CorrRidgeMlp. In other words, our 285 features already contain the non-linear
+transformations, so there is very little left for a network to learn. Across months the MLP is
+also less stable than Ridge. So for the final group model, Ridge on these features is the
+simpler and more robust choice.
+
+\slide{7}{Finding 2 (45 s)}
+Second, raw data alone gets almost all the way. The CNN never sees an engineered feature, yet
+across the four validation months it scores \CCnnB{} at 15 minutes, the same as Ridge with all
+285 features, and it is the most stable model from month to month. In July it is about 0.025
+behind Ridge, a gap larger than the seed noise, but it still matches XGBoost on the full
+feature set. So most of what our hand-built features capture, a network can learn directly from
+the last hour of data.
+
+\slide{8}{Finding 3 (30 s)}
+Third, the models make different errors, especially the CNN, so averaging helps. A simple equal
+average, with no weights fitted on July, beats every single model. Averaging all four learned
+models gives \EnsBestB{} at 15 minutes, our best July forecast.
+
+\slide{9}{Conclusions (25 s)}
+To sum up: on our features a neural network does not beat Ridge. A CNN on raw data comes very
+close without any feature engineering. And the networks are most useful as members of an
+ensemble. The main limitation is data: 17 stocks, six months of training and one test month.
+Thank you, and I am happy to take questions.
+
+\bigskip\hrule\medskip
+{\color{acc}\textbf{Likely questions}}
+\begin{description}[leftmargin=0pt,itemsep=4pt]
+\item[Why does the MLP not beat Ridge?] Its errors correlate \CorrRidgeMlp{} with Ridge's. The
+features already include logs, ratios and time-of-day normalisation, so the remaining
+relationship is close to linear. Extra flexibility mostly adds variance, which shows up in the
+weak April and May folds.
+\item[Did you tune on the test month?] No. All eight MLP settings were compared on the inner
+validation split (the last 15\% of dates inside the training window) of folds 1 and 2. July was
+evaluated once with the setting fixed.
+\item[Why use a CNN rather than an LSTM or a transformer?] A dilated CNN covers 60 minutes with
+four layers, trains in a few minutes on a laptop and was stable. With 17 stocks the data, not
+the architecture, is the limit.
+\item[Is the CNN's July gap real?] Two seeds give \CnnSeedLo--\CnnSeedHi{} against Ridge's
+\JRidgeB, so the roughly 0.025 gap is larger than seed noise. Across the validation months there
+is no gap.
+\item[How did you avoid running out of memory?] The features live in an on-disk memory map and
+are standardised 16 columns at a time. Ridge is solved from accumulated normal equations and
+XGBoost reads row blocks through a streaming matrix, so no full copy of the data is made.
+\end{description}
+\end{document}
