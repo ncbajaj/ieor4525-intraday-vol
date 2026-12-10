@@ -102,6 +102,7 @@ Extreme returns & Inspected and kept, since they are genuine price moves & None 
 \mathrm{RV}_{\mathrm{fwd},H}(t) = \sqrt{r(t+1)^2 + r(t+2)^2 + \dots + r(t+H)^2}\,,
 \end{equation}
 for $H = 5$, 15 and 30. Rather than forecasting realised volatility directly, the models forecast its logarithm, $y(t) = \log\bigl(\mathrm{RV}_{\mathrm{fwd},H}(t) + \varepsilon\bigr)$, with $\varepsilon = 10^{-4}$. Both parts of this transformation have a purpose. Volatility is strongly skewed and differs by an order of magnitude across assets, so we work in logs, where errors are relative rather than absolute. The small constant $\varepsilon$ is needed because realised volatility is exactly zero whenever the price does not move during the window, most often because no trade occurs, and the logarithm of zero is undefined. On the scale of one-minute returns, $10^{-4}$ is one basis point.
+
 Forecast windows never cross the close. A window that would run past 16:00 is dropped, so the last forecast of the day is made at 15:55 for $H = 5$, 15:45 for $H = 15$ and 15:30 for $H = 30$. The longest horizon loses 7.7\% of rows this way, so results at different horizons are computed on slightly different rows.
 
 \textbf{Baseline.} The benchmark is the naive forecast described above: the realised volatility of the last $H$ minutes, $\mathrm{RV}_H(t)$, used as the forecast for the next $H$ minutes. Nothing is estimated. Unlike the forecast window, this trailing window does run back across the previous close, leaving out only the overnight jump. This matters at the open, as Section~\ref{sec:robustness} shows.
@@ -111,6 +112,16 @@ Forecast windows never cross the close. A window that would run past 16:00 is dr
 R^2 \text{ vs baseline} = 1 - \frac{\mathrm{MSE}(\text{model})}{\mathrm{MSE}(\text{baseline})}\,,
 \end{equation}
 which is the share of the baseline's squared error that the model removes. A value of zero means the model is no better than the baseline, a value of 0.45 means it removes 45\% of the baseline's squared error, and a negative value means the model is worse than the baseline.
+
+\textbf{Other measures.} Squared error in logs is the main criterion, but it is one of several ways to judge a volatility forecast, and each answers a slightly different question. We also report four others (Section~\ref{sec:main} and Appendix~\ref{app:C}).
+\begin{itemize}
+\item
+  \textbf{RMSE and MAE in log units.} The root mean squared error is the typical size of the error, and the mean absolute error is the same idea with less weight on large misses. Because the target is in logs, an error of 0.1 means the forecast is about 10\% away from the realised value.
+\item
+  \textbf{QLIKE.} This is the loss most often used for volatility forecasts. With $r$ the ratio of realised to forecast variance, the loss is $r - \log r - 1$. It is zero for a perfect forecast and it is asymmetric: a forecast of half the realised volatility costs 1.61, while a forecast of twice the realised volatility costs 0.64. Forecasting too little volatility is therefore penalised more than forecasting too much, which matches how volatility forecasts are used in risk management. Patton (2011) shows that QLIKE ranks forecasts correctly even when realised volatility is only a noisy measure of true volatility, which is the case for five one-minute returns.
+\item
+  \textbf{Rank correlation.} The Spearman correlation between forecast and realised volatility measures whether the forecast puts intervals in the right order, whatever their level. This is what matters when the forecast is used to rank, for example to pick out the most volatile intervals. We report it over all rows and within each asset. The pooled figure is flattered by differences in level between assets, so the within-asset figure is the stricter one.
+\end{itemize}
 
 % =====================================================================
 \section{Features}\label{sec:features}
@@ -148,6 +159,7 @@ Every model in the project, linear or not, is evaluated in exactly the same way.
 \subsection{Time-based validation}\label{sec:validation}
 
 With minute-level data, how the sample is split matters more than usual. Neighbouring minutes are nearly identical, and their forecast windows overlap, so a random split would place near-copies of the same observation in both training and validation and make every model look better than it is. We therefore split strictly by time, using an expanding window. Each model is trained on all months up to a given month and validated on the month that follows. January and February train a model that is validated on March, January to March train one that is validated on April, and so on through June. The reported numbers are the averages of these four monthly results. July is held back as the test month and has not been used.
+
 One consequence of this design is that the training samples differ a lot in size. The March round trains on two months at most, and the five assets that start on 1 February (ABR, ASML, NFLX, TGP and UBS) have only 19 training days. COIN, listed on 14 April, has no training data at all in the April round and 13 days in the May round. These short histories matter for models fitted asset by asset, as Section~\ref{sec:main} shows. They also mean that not every set-up can score COIN in April: pooled and pooled+id forecast it without having seen it, while the other set-ups skip it. The tables of averages (Table~\ref{tab:main} and Appendix~\ref{app:C}) therefore cover slightly different rows for different set-ups. Every significance test, however, uses only the rows common to the models it compares.
 
 \subsection{Tuning inside the training window}\label{sec:tuning}
@@ -203,6 +215,7 @@ OLS, selected & None & The same selected features \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
 We choose the penalty $\lambda$ on the inner split described in Section~\ref{sec:tuning}. For the stricter Lasso we take the largest $\lambda$ whose error on that split is within 1\% of the minimum. This is a variant of the familiar one-standard-error rule: it accepts a slightly worse fit in exchange for a much smaller set of features. Some features are exact differences of others (for example, each volatility ratio is the difference of two log-volatility features), so the design matrix is rank-deficient. OLS is therefore computed with a pseudo-inverse, which drops the directions the data cannot identify.
 
 \subsection{Training set-ups}\label{sec:setups}
@@ -225,7 +238,9 @@ pooled+id+norm & One per asset & Common & The 285 features, 255 of them standard
 \end{table}
 
 Comparing them tells us whether the assets share one relation between features and future volatility. If per\_asset wins, each asset behaves differently; if pooled wins, the relation is largely common. The two middle set-ups ask a finer question: whether the assets differ only in their average level of volatility (pooled+id, which adds a per-asset intercept) or also in the scale of their features (pooled+id+norm).
+
 \textbf{Scaling.} Penalised regression needs features on a common scale, so every set-up first winsorises each feature at its 0.1\% and 99.9\% quantiles and then standardises it, using training rows only. Missing values are filled with the training mean. The first three set-ups compute one mean and standard deviation per feature across all assets, so differences in magnitude between assets survive the scaling. The pooled+id+norm set-up removes them by standardising each feature with the asset's own mean and standard deviation over the training months. This applies to 255 of the 285 features. The other 30 (11 calendar features, 4 flags and 15 market-wide features) are left as they are, and so is the target. An asset needs at least 10 training days for its own statistics, so this set-up cannot score COIN in the April round.
+
 \textbf{Static versus rolling standardisation.} The per-asset standardisation above is static: it uses one mean and standard deviation per asset for the whole training period, so an asset's features still rise and fall with its volatility from week to week. A rolling alternative goes further. It standardises each value against the asset's previous 20 days, clipped at $\pm 10$, and measures the target relative to the asset's 22-day volatility, which strips out the slow-moving level of volatility entirely. Its forecasts are converted back to the original target before scoring, so its $R^2$ is directly comparable with the others. We keep it as a control, called pooled+id+rollz.
 
 % =====================================================================
@@ -281,8 +296,29 @@ pooled+id+rollz against pooled & $-$0.008 (0.018) & $-$0.020 (0.002) & $-$0.029 
 \textbf{Per-asset standardisation does not help a linear model.} Standardising each asset separately lowers $R^2$ slightly at every horizon, although no gap against pooled is significant (Table~\ref{tab:setup-tests}). Against pooled+id it is worse at every horizon, but significantly so only at $H = 30$, and only marginally (Holm-adjusted p-value 0.037, Table~\ref{tab:36}). A likely reason is that the differences in scale between assets are themselves informative. Knowing that an asset usually trades heavily, or usually has a wide spread, tells the model something about it, and per-asset standardisation throws that away.
 
 \textbf{Rolling standardisation is worse.} The rolling control is significantly worse than plain pooling at all three horizons. It also trails the static version at every horizon, although that gap survives the Holm correction only at $H = 15$, and only marginally. This supports the static choice. By measuring everything relative to the last 20 to 22 days, the rolling version throws away the recent level of volatility itself, and that level turns out to be informative. Subtracting it from the target as well does not recover what was lost from the features.
+
 \textbf{The estimator does not matter once the assets are pooled.} In the three pooled set-ups the five models differ by at most 0.005. Even OLS on all 285 features, with no penalty, is as accurate as the penalised models, because several hundred thousand training rows are enough to pin down 285 coefficients. Ridge on selected features matches Ridge on all 285.
+
 \textbf{Separate asset models need a penalty, at least early on.} In per\_asset, OLS on all features fails badly: averaged over the four rounds, its squared error is two to three times the baseline's at $H = 15$ and $H = 30$. The failure comes from short histories, not from one bad asset. With only 13 to 19 training days, OLS on 285 near-collinear features overfits. The worst failures are the five February starters in the March round and COIN in the May round. In the March round, when no asset has more than 38 training days, OLS is also worse than the baseline for most of the other assets at $H = 15$ and $H = 30$. The row counts understate how little data these models have. Each February starter has about 7,000 training rows (6,900 to 7,300, depending on the horizon), but consecutive 30-minute targets share 29 of their 30 minutes, so those rows contain far fewer independent observations. This is also why the failure grows with the horizon. The gap closes as history accumulates, but slowly at the longer horizons. In the April round the typical asset is still 0.04 / 0.12 / 0.23 behind Ridge at $H = 5$ / 15 / 30. By the June round, with four to five months of data, it is 0.02 / 0.04 / 0.04 behind. OLS on the selected features avoids the worst of this but still trails Ridge on the same features by 0.009--0.015 at $H = 15$ and $H = 30$.
+
+\textbf{The other measures agree.} Table~\ref{tab:measures} compares the baseline with Ridge on selected features in the pooled set-up on every measure. The model is better on all of them at every horizon. Rank correlation within assets rises from 0.46 / 0.65 / 0.71 to 0.61 / 0.74 / 0.78. The gain on QLIKE is very large at $H = 5$, because the baseline forecasts almost no volatility whenever the last five minutes had no price change, and QLIKE penalises such under-forecasts heavily. On QLIKE the improvement over the baseline is significant at $H = 5$ and $H = 15$ (Holm-adjusted $p < 0.001$); at $H = 30$ the unadjusted p-value is 0.004 and the adjusted one 0.052.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Baseline / pooled Ridge on selected features on each measure (mean of the four validation months).}\label{tab:measures}
+\begin{tabularx}{0.8\linewidth}{@{}L{0.36\linewidth}CCC@{}}
+\toprule
+\textbf{Measure} & \textbf{$H = 5$} & \textbf{$H = 15$} & \textbf{$H = 30$} \\
+\midrule
+RMSE (log units) & 0.778 / 0.572 & 0.430 / 0.326 & 0.335 / 0.248 \\
+MAE (log units) & 0.510 / 0.384 & 0.300 / 0.227 & 0.251 / 0.182 \\
+QLIKE & 19.2 / 0.72 & 2.51 / 0.21 & 0.39 / 0.14 \\
+Spearman & 0.581 / 0.716 & 0.783 / 0.854 & 0.839 / 0.893 \\
+Spearman, within asset & 0.456 / 0.607 & 0.648 / 0.736 & 0.709 / 0.775 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 Given how little separates the estimators, from here on we work with Ridge in the pooled set-up. The feature experiments in Sections~\ref{sec:sources} to~\ref{sec:interactions} refit Ridge on every feature in each subset, and the robustness checks in Section~\ref{sec:robustness} use Ridge on selected features.
 
 \subsection{Where the improvement comes from}\label{sec:sources}
@@ -415,6 +451,7 @@ The XGBoost section takes the opposite approach. It uses SHAP interaction values
 \subsection{Robustness}\label{sec:robustness}
 
 The checks below ask whether the result holds up under pressure. We split it by time of day and market state, change the task to classification, forecast assets the model has never seen, vary $\varepsilon$ and isolate illiquid windows.
+
 \textbf{At longer horizons the gain is largest after the open and in volatile markets.} At $H = 5$ the improvement is similar at every time of day and in calm and volatile markets (0.45--0.47 throughout). At $H = 15$ and $H = 30$ it is much larger in the first half hour and when the market is volatile (Figure~\ref{fig:6}). Market volatility is measured at each minute by the median across assets of the trailing 15-minute realised volatility, and split into three equal groups with cut-offs taken from the training months. Two effects explain the open, and they push the baseline in opposite directions. In the first few minutes the baseline is stale. Its trailing window runs back across the previous close, so at 09:30 the 30-minute baseline consists mostly of yesterday's quiet afternoon. Over 09:30--09:35 it under-forecasts by 0.28 ($H = 15$) and 0.40 ($H = 30$) in log units, about a third too low at $H = 30$. A few minutes later the window contains the opening spike, and over 09:40--10:00 the baseline over-forecasts by 0.23 and 0.27, because volatility tends to fall back after the spike. Both errors are largely predictable from the time of day alone. A fixed correction for each minute of the morning, learned from the training months, scores 0.03, 0.27 and 0.47 over 09:30--10:00, against 0.46, 0.55 and 0.69 for the model. So at $H = 15$ and $H = 30$ about half to two-thirds of the gain at the open comes from correcting the baseline's timing, and the rest from what the features add. The larger gain in volatile markets likely has the same source as the second effect: volatility that is temporarily high tends to fall back, which the baseline ignores and the model can learn.
 
 \begin{figure}[htbp]
@@ -423,14 +460,59 @@ The checks below ask whether the result holds up under pressure. We split it by 
 \caption{$R^2$ vs baseline by time of day and by market volatility (pooled, Ridge on selected features). At $H = 30$ the last bucket covers windows starting 15:00--15:30.}\label{fig:6}
 \end{figure}
 
-\textbf{Ranking by the forecast finds the most volatile intervals much better than the baseline.} The project also asks a classification question: will the next interval be among the 10\% most volatile for that asset? We rank intervals by the regression forecast and score the ranking by average precision. Because 10\% of intervals are positive, a random ranking would score about 0.10, which puts the numbers in context: the baseline scores 0.37--0.44, and the regression forecast 0.47--0.58 (Figure~\ref{fig:7}). The gains are +0.108 / +0.132 / +0.187 at $H = 5$ / 15 / 30, with $p < 0.001$ at every horizon and 95\% intervals of 0.094 to 0.115, 0.113 to 0.142 and 0.152 to 0.205. A logistic classifier trained directly for this task does no better than the regression forecast. The difference is not significant at $H = 5$ and $H = 15$, and at $H = 30$ the classifier is slightly worse ($-$0.012, $p = 0.037$). Its predicted probabilities are, however, well calibrated (Figure~\ref{fig:7}, right).
+\textbf{Ranking by the forecast finds the most volatile intervals much better than the baseline.} The project also asks a classification question: will the next interval be among the 10\% most volatile for that asset? The threshold is each asset's 90th percentile in the training months, so the share of intervals above it in a validation month need not be 10\%: it averages 6--7\% and ranges from 2\% to 16\% across months. We rank intervals by the regression forecast and judge the ranking in three ways.
+
+\emph{Average precision (PR-AUC)} summarises the whole ranking. Precision is the share of flagged intervals that turn out to be volatile, recall is the share of volatile intervals that are flagged, and average precision is the area under the curve that traces one against the other as the cut-off moves. A random ranking would score the share of volatile intervals, about 0.07, which puts the numbers in context: the baseline scores 0.37--0.44, and the regression forecast 0.47--0.58 (Figure~\ref{fig:7}). The gains are +0.108 / +0.132 / +0.187 at $H = 5$ / 15 / 30, with $p < 0.001$ at every horizon and 95\% intervals of 0.094 to 0.115, 0.113 to 0.142 and 0.152 to 0.205. A logistic classifier trained directly for this task does no better than the regression forecast. The difference is not significant at $H = 5$ and $H = 15$, and at $H = 30$ the classifier is slightly worse ($-$0.012, $p = 0.037$). 
+
+\emph{Recall among the highest-volatility intervals} asks a more practical question: if we flag the 10\% of intervals with the highest forecasts, what share of the truly volatile intervals do we catch? The baseline catches 53\% / 63\% / 58\% of them at $H = 5$ / 15 / 30 and the regression forecast 63\% / 72\% / 73\%. Of the flagged intervals, 38--40\% are in fact volatile, against 32--35\% for the baseline.
+
+\emph{Calibration} asks whether a predicted probability can be taken at face value: among intervals given a probability of 30\%, about 30\% should turn out to be volatile. Only the logistic classifier outputs probabilities, and they are well calibrated (Figure~\ref{fig:7}, right). Its expected calibration error, the average gap between predicted probability and observed frequency, is below 0.02. Its Brier score, the mean squared error of the probabilities, is 0.044 / 0.034 / 0.031, against 0.061 / 0.057 / 0.055 for a forecast that always states the average frequency.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.92\linewidth]{fig7.png}
 \caption{Left: average precision (PR-AUC) for the top-decile label. Right: predicted probability against observed frequency for the logistic model.}\label{fig:7}
 \end{figure}
+
+\textbf{The relative gain is similar on every asset, but the accuracy reached is not.} An average can hide assets on which the model fails, so Table~\ref{tab:byasset} gives the result for each of the 17. Three things stand out.
+
+First, the model beats the baseline on every asset, and by a similar proportion. The lowest $R^2$ vs baseline is 0.36, and at $H = 5$ sixteen of the 17 assets lie between 0.43 and 0.48. The average is therefore not carried by a few assets. COIN is lowest at every horizon; part of its validation data comes from its first weeks of trading, when the model has little or no history for it.
+
+Second, a similar relative gain does not mean a similar forecast. For TGP and USX the model's error is about three times that of the other assets at $H = 5$ (an RMSE of 1.29 and 1.20 in log units, against 0.36--0.46) and still well above them at $H = 30$ (0.45 and 0.36, against 0.20--0.28). Their $R^2$ vs baseline is nevertheless among the highest, because the baseline is very poor for them: with no trade in half of all minutes, the volatility of the last few minutes says little about the next few. The model removes the same share of a much larger error. Volatility in illiquid stocks remains far harder to forecast, and $R^2$ vs baseline alone would hide this.
+
+Third, the benefit of pooling is broad at the longer horizons. Compared with a model fitted to the asset alone, the pooled model is more accurate for 13 of the 16 assets at $H = 15$ and at $H = 30$, by 0.014 and 0.029 on average. At $H = 5$ the assets split evenly (8 of 16) and the average difference is zero. This matches the tests in Section~\ref{sec:main}, where pooling is significant at $H = 15$ and $H = 30$ but not at $H = 5$, and shows that the result there does not come from one or two assets.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Results by asset (Ridge on selected features, four validation months combined). The last three columns give $R^2$ vs baseline of the pooled model minus that of the model fitted to the asset alone. COIN is left out of that comparison because the two set-ups score it on different months.}\label{tab:byasset}
+\begin{tabular}{@{}l@{\hskip 1.5em}rrr@{\hskip 2em}rrr@{\hskip 2em}rrr@{}}
+\toprule
+ & \multicolumn{3}{c}{\textbf{$R^2$ vs baseline, pooled}\hskip 1.5em} & \multicolumn{3}{c}{\textbf{RMSE, pooled}\hskip 1.5em} & \multicolumn{3}{c}{\textbf{Pooled $-$ per\_asset}} \\
+\textbf{Asset} & 5 & 15 & 30 & 5 & 15 & 30 & 5 & 15 & 30 \\
+\midrule
+ABR & 0.452 & 0.436 & 0.495 & 0.45 & 0.28 & 0.23 & +0.015 & +0.031 & +0.060 \\
+AMZN & 0.433 & 0.379 & 0.403 & 0.36 & 0.25 & 0.22 & $-$0.006 & $-$0.009 & $-$0.004 \\
+ASML & 0.429 & 0.401 & 0.404 & 0.44 & 0.28 & 0.23 & $-$0.017 & +0.021 & +0.032 \\
+BA & 0.444 & 0.413 & 0.463 & 0.36 & 0.25 & 0.22 & +0.003 & +0.019 & +0.038 \\
+COIN & 0.388 & 0.361 & 0.372 & 0.45 & 0.33 & 0.28 & -- & -- & -- \\
+GS & 0.444 & 0.414 & 0.483 & 0.37 & 0.25 & 0.22 & $-$0.006 & +0.010 & +0.008 \\
+NET & 0.435 & 0.430 & 0.516 & 0.40 & 0.26 & 0.22 & $-$0.009 & $-$0.002 & +0.013 \\
+NFLX & 0.447 & 0.390 & 0.435 & 0.37 & 0.26 & 0.22 & +0.010 & +0.031 & +0.050 \\
+NIO & 0.438 & 0.399 & 0.470 & 0.37 & 0.24 & 0.20 & $-$0.027 & $-$0.027 & $-$0.002 \\
+NKE & 0.429 & 0.428 & 0.481 & 0.37 & 0.25 & 0.21 & +0.013 & +0.027 & +0.047 \\
+NVDA & 0.445 & 0.401 & 0.449 & 0.37 & 0.24 & 0.21 & +0.007 & +0.035 & +0.054 \\
+TGP & 0.466 & 0.447 & 0.453 & 1.29 & 0.71 & 0.45 & $-$0.002 & +0.009 & +0.018 \\
+TSLA & 0.446 & 0.381 & 0.417 & 0.38 & 0.25 & 0.21 & $-$0.004 & +0.015 & +0.049 \\
+UAL & 0.450 & 0.425 & 0.506 & 0.38 & 0.25 & 0.21 & +0.010 & +0.041 & +0.069 \\
+UBS & 0.453 & 0.412 & 0.393 & 0.44 & 0.25 & 0.20 & $-$0.004 & +0.001 & $-$0.018 \\
+USX & 0.479 & 0.444 & 0.454 & 1.20 & 0.53 & 0.36 & +0.006 & +0.006 & +0.020 \\
+ZNGA & 0.469 & 0.453 & 0.485 & 0.46 & 0.26 & 0.21 & +0.004 & +0.019 & +0.024 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \textbf{Leave-one-asset-out: accuracy falls only a little on assets the model has not seen.} A pooled model is only useful beyond its 17 assets if it has learned something general. To test this, we leave each asset out of training in turn and forecast it with the pooled model on the original features. Averaged across assets, $R^2$ falls from 0.444 / 0.412 / 0.452 to 0.436 / 0.394 / 0.421, about the same as a model trained on the held-out asset alone (0.444 / 0.395 / 0.419). In other words, a model that has never seen an asset forecasts it about as well as one trained only on that asset. This supports the view that the pooled model has learned relations common to all assets. Two assets transfer poorly: UBS (0.151 against 0.393 at $H = 30$) and ASML (0.311 against 0.404). Both are European companies whose shares also trade in Europe, and their data are consistent with part of their price discovery happening before the US open. Their median overnight gap is 0.71 and 0.79 of the previous day's volatility, against 0.16--0.46 for the other 15 assets. This is a plausible explanation, not a proven one. One caveat applies to the whole test: the held-out asset is excluded from training, scaling and tuning, but it still enters the market-wide features of the other assets. The test therefore checks coefficients that have never seen the asset, not a market without it.
+
 \textbf{The choice of $\varepsilon$ matters mainly at $H = 5$.} The constant $\varepsilon$ sets a floor on the target, and that floor matters whenever realised volatility is zero. This happens in 2.2\% of five-minute windows but only 0.16\% and 0.008\% of 15- and 30-minute windows, almost always in TGP and USX. With a tiny $\varepsilon$ these rows become extreme outliers in log space: at $\varepsilon = 10^{-8}$ a zero-volatility row has a target of about $-18$, far below typical values, and a handful of such rows can dominate the squared error. To compare values fairly, we train models with $\varepsilon$ from $10^{-8}$ to $10^{-3}$, convert each forecast back to volatility and score it against the target and baseline with $\varepsilon = 10^{-4}$. At $H = 30$ the choice hardly matters ($R^2$ of 0.453--0.456). At $H = 15$ only the smallest value is worse (0.415 at $10^{-8}$, against 0.425--0.427). At $H = 5$ it matters a great deal (0.224 at $10^{-8}$, against 0.460 at $10^{-4}$). The value $\varepsilon = 10^{-4}$ is best at $H = 5$ and $H = 15$ and within 0.002 of the best at $H = 30$. Because we chose it on the validation months, the results at $H = 5$ are slightly optimistic. The neighbouring values $10^{-5}$ and $10^{-3}$ score 0.446 and 0.439, so the optimism is roughly 0.01 to 0.02.
 
 \textbf{The improvement is not driven by illiquid windows.} A minute with no trade has a zero return, because the last price is carried forward, so for illiquid assets part of the target reflects whether trading happens at all. To check whether the gain depends on such windows, we split the validation rows by the number of filled minutes in the forecast window (Table~\ref{tab:filled}).
@@ -493,6 +575,8 @@ Holm, S. (1979). A simple sequentially rejective multiple test procedure. \emph{
 Kiefer, N. M. and Vogelsang, T. J. (2005). A new asymptotic theory for heteroskedasticity-autocorrelation robust tests. \emph{Econometric Theory}, 21(6), 1130--1164.
 
 Lundberg, S. M., Erion, G., Chen, H., DeGrave, A., Prutkin, J. M., Nair, B., Katz, R., Himmelfarb, J., Bansal, N. and Lee, S.-I. (2020). From local explanations to global understanding with explainable AI for trees. \emph{Nature Machine Intelligence}, 2(1), 56--67.
+
+Patton, A. J. (2011). Volatility forecast comparison using imperfect volatility proxies. \emph{Journal of Econometrics}, 160(1), 246--256.
 
 Roll, R. (1984). A simple implicit measure of the effective bid-ask spread in an efficient market. \emph{Journal of Finance}, 39(4), 1127--1139.
 
