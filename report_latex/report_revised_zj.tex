@@ -192,7 +192,7 @@ Every model in this section is a linear regression of the log target on the feat
 \begin{equation}\label{eq:linear}
 y(i,t) = \alpha + \beta_1 x_1(i,t) + \beta_2 x_2(i,t) + \dots + \beta_K x_K(i,t) + \text{error},
 \end{equation}
-where $i$ indexes the asset, $t$ the minute and $x_1, \dots, x_K$ are the features. It helps to see the baseline as a special case of this regression. It is the model with a single feature, $x_1 = \log(\mathrm{RV}_H + \varepsilon)$, whose coefficients are fixed at $\alpha = 0$ and $\beta_1 = 1$ instead of being estimated. Every model in this report therefore extends the baseline in two ways: it estimates the coefficients, and it adds features. The nesting is approximate in one detail.
+where $i$ indexes the asset, $t$ the minute and $x_1, \dots, x_K$ are the features. It helps to see the baseline as a special case of this regression. It is the model with a single feature, $x_1 = \log(\mathrm{RV}_H + \varepsilon)$, whose coefficients are fixed at $\alpha = 0$ and $\beta_1 = 1$ instead of being estimated. Every model in this report therefore extends the baseline in two ways: it estimates the coefficients, and it adds features.
 
 Within this framework we vary three things: the estimator, the feature set and the way the 17 assets are combined.
 
